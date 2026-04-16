@@ -1,0 +1,3 @@
+# ...existing code...
+RUN npm install --save-dev jest @testing-library/react
+CMD ["npm", "test", "--", "--coverage"]

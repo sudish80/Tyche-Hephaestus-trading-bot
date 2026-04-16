@@ -1,0 +1,42 @@
+{
+  "$schema": "https://railway.app/schema.json",
+  "name": "autostock-ai",
+  "services": [
+    {
+      "name": "postgres",
+      "plugin": "postgresql"
+    },
+    {
+      "name": "redis",
+      "plugin": "redis"
+    },
+    {
+      "name": "backend",
+      "dockerfile": "Dockerfile.backend",
+      "environment": {
+        "DATABASE_URL": "{{postgres.PG_URL}}",
+        "REDIS_URL": "{{redis.REDIS_URL}}"
+      },
+      "variables": [
+        "BROKER=paper",
+        "JWT_SECRET=change_this_in_railway_dashboard",
+        "PAPER_STARTING_CASH=100000"
+      ]
+    },
+    {
+      "name": "frontend",
+      "dockerfile": "Dockerfile.frontend",
+      "environment": {
+        "VITE_API_URL": "https://backend.autostock-ai.railway.app"
+      }
+    },
+    {
+      "name": "news",
+      "dockerfile": "Dockerfile.news",
+      "environment": {
+        "DATABASE_URL": "{{postgres.PG_URL}}",
+        "REDIS_URL": "{{redis.REDIS_URL}}"
+      }
+    }
+  ]
+}

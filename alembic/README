@@ -1,0 +1,5 @@
+Alembic migration environment for database schema management.
+
+- Use `alembic revision --autogenerate -m "message"` to create migrations.
+- Use `alembic upgrade head` to apply migrations.
+- Configure DATABASE_URL in your environment or .env file.

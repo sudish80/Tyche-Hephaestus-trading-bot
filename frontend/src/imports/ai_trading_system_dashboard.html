@@ -1,0 +1,413 @@
+
+<h2 class="sr-only">Autonomous AI Trading System Dashboard with ML ensemble including LSTM, XGBoost, Transformer, and 18 other algorithms for stock analysis and execution</h2>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{--g:#10b981;--r:#ef4444;--b:#378ADD;--a:#BA7517;--p:#7F77DD;}
+body{font-family:var(--font-sans);}
+.dash{padding:1rem 0;max-width:960px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:12px;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:#10b981;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:500;}
+.logo-text{font-size:16px;font-weight:500;color:var(--color-text-primary);}
+.logo-sub{font-size:11px;color:var(--color-text-secondary);}
+.status-row{display:flex;align-items:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;background:#10b981;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.status-label{font-size:12px;color:var(--color-text-secondary);}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:1.25rem;}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:0.85rem 1rem;}
+.metric-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em;}
+.metric-val{font-size:22px;font-weight:500;color:var(--color-text-primary);}
+.metric-val.green{color:#10b981;}
+.metric-val.red{color:#ef4444;}
+.metric-delta{font-size:11px;color:var(--color-text-secondary);margin-top:2px;}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-bottom:1.25rem;}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;}
+.card-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);margin-bottom:0.75rem;text-transform:uppercase;letter-spacing:0.05em;}
+.algo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}
+.algo-item{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:6px;background:var(--color-background-secondary);}
+.algo-name{font-size:11px;font-weight:500;color:var(--color-text-primary);}
+.algo-acc{font-size:11px;color:#10b981;font-weight:500;}
+.algo-bar-wrap{width:40px;height:3px;background:var(--color-border-tertiary);border-radius:2px;overflow:hidden;}
+.algo-bar{height:3px;border-radius:2px;background:#10b981;}
+.signal-list{display:flex;flex-direction:column;gap:6px;}
+.signal-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:8px;background:var(--color-background-secondary);}
+.signal-info{display:flex;flex-direction:column;}
+.signal-sym{font-size:13px;font-weight:500;color:var(--color-text-primary);}
+.signal-detail{font-size:11px;color:var(--color-text-secondary);}
+.signal-action{display:flex;align-items:center;gap:6px;}
+.badge{font-size:10px;font-weight:500;padding:3px 8px;border-radius:4px;}
+.badge.buy{background:#d1fae5;color:#065f46;}
+.badge.sell{background:#fee2e2;color:#991b1b;}
+.badge.hold{background:#fef3c7;color:#92400e;}
+.signal-conf{font-size:11px;color:var(--color-text-secondary);}
+.tabs{display:flex;gap:4px;margin-bottom:0.75rem;}
+.tab{font-size:11px;padding:4px 10px;border-radius:5px;cursor:pointer;border:0.5px solid var(--color-border-tertiary);background:transparent;color:var(--color-text-secondary);}
+.tab.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info);}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:1.25rem;}
+.ctrl-input{font-size:12px;padding:5px 10px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);color:var(--color-text-primary);flex:1;min-width:120px;}
+.ctrl-select{font-size:12px;padding:5px 10px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);color:var(--color-text-primary);}
+.btn-primary{font-size:12px;padding:5px 14px;border-radius:6px;border:none;background:#10b981;color:#fff;cursor:pointer;font-weight:500;}
+.btn-primary:hover{background:#059669;}
+.btn-secondary{font-size:12px;padding:5px 14px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);background:transparent;color:var(--color-text-primary);cursor:pointer;}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:1.25rem;}
+.trade-log{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;}
+.trade-row{display:flex;align-items:center;justify-content:space-between;font-size:11px;padding:5px 8px;border-radius:5px;background:var(--color-background-secondary);}
+.trade-time{color:var(--color-text-secondary);min-width:50px;}
+.trade-sym{font-weight:500;color:var(--color-text-primary);min-width:42px;}
+.trade-side{min-width:30px;}
+.trade-side.b{color:#10b981;}
+.trade-side.s{color:#ef4444;}
+.trade-pnl{min-width:55px;text-align:right;}
+.pnl-pos{color:#10b981;}
+.pnl-neg{color:#ef4444;}
+.email-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:4px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);}
+.email-dot{width:6px;height:6px;border-radius:50%;background:#10b981;}
+.risk-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;}
+.risk-row:last-child{border-bottom:none;}
+.risk-key{color:var(--color-text-secondary);}
+.risk-val{font-weight:500;color:var(--color-text-primary);}
+.pbar-wrap{width:60px;height:4px;border-radius:2px;background:var(--color-border-tertiary);}
+.pbar{height:4px;border-radius:2px;}
+.model-vote{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.model-vote-label{font-size:11px;color:var(--color-text-secondary);min-width:80px;}
+.model-vote-bar{flex:1;height:6px;border-radius:3px;background:var(--color-border-tertiary);overflow:hidden;}
+.model-vote-fill{height:6px;border-radius:3px;}
+.model-vote-pct{font-size:11px;font-weight:500;min-width:30px;text-align:right;color:var(--color-text-primary);}
+.ticker-strip{display:flex;gap:16px;padding:6px 0;margin-bottom:1.25rem;overflow-x:auto;border-bottom:0.5px solid var(--color-border-tertiary);}
+.ticker-item{display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.ticker-sym{font-size:12px;font-weight:500;color:var(--color-text-primary);}
+.ticker-price{font-size:12px;color:var(--color-text-primary);}
+.ticker-chg{font-size:11px;}
+.ticker-chg.up{color:#10b981;}
+.ticker-chg.dn{color:#ef4444;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;}
+.scan-result{padding:8px 10px;border-radius:8px;background:var(--color-background-secondary);margin-bottom:6px;}
+.scan-sym{font-size:13px;font-weight:500;color:var(--color-text-primary);}
+.scan-meta{font-size:11px;color:var(--color-text-secondary);margin-top:2px;}
+.scan-scores{display:flex;gap:8px;margin-top:5px;flex-wrap:wrap;}
+.score-pill{font-size:10px;padding:2px 7px;border-radius:3px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);}
+.score-pill.high{background:#d1fae5;color:#065f46;border-color:#a7f3d0;}
+</style>
+
+<div class="dash">
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">AT</div>
+    <div>
+      <div class="logo-text">AutoTrader AI</div>
+      <div class="logo-sub">Powered by OpenClaw · 20-Model Ensemble</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div class="email-badge"><div class="email-dot"></div> Email alerts: on</div>
+    <div class="status-row"><div class="dot"></div><span class="status-label">Live · Paper mode</span></div>
+    <button class="btn-primary" onclick="toggleTrading()">⏸ Pause trading</button>
+  </div>
+</div>
+
+<div class="ticker-strip" id="tickerStrip"></div>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">Portfolio value</div>
+    <div class="metric-val" id="portfolioVal">$104,872</div>
+    <div class="metric-delta" id="portfolioDelta">+$4,872 since start</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Today's P&L</div>
+    <div class="metric-val green" id="todayPnl">+$1,243</div>
+    <div class="metric-delta">+1.20% return</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Win rate</div>
+    <div class="metric-val" id="winRate">68.4%</div>
+    <div class="metric-delta">Last 250 trades</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Trades today</div>
+    <div class="metric-val" id="tradeCount">47</div>
+    <div class="metric-delta">12 open positions</div>
+  </div>
+</div>
+
+<div class="controls">
+  <input class="ctrl-input" type="text" placeholder="Ticker or domain (e.g. AAPL, Tech, EV)" id="scanInput" />
+  <select class="ctrl-select" id="domainSelect">
+    <option value="">All domains</option>
+    <option value="tech">Technology</option>
+    <option value="energy">Clean Energy</option>
+    <option value="pharma">Pharma / Biotech</option>
+    <option value="finance">Finance</option>
+    <option value="consumer">Consumer</option>
+    <option value="crypto">Crypto ETFs</option>
+  </select>
+  <select class="ctrl-select" id="riskSelect">
+    <option value="moderate">Moderate risk</option>
+    <option value="low">Low risk</option>
+    <option value="high">High risk</option>
+  </select>
+  <button class="btn-primary" onclick="runScan()">Scan best picks ↗</button>
+  <button class="btn-secondary" onclick="sendPrompt('Explain the AutoTrader AI system and how to configure live Alpaca/Binance API keys')">Help ↗</button>
+</div>
+
+<div id="scanResults" style="margin-bottom:1.25rem;display:none;">
+  <div class="card">
+    <div class="section-header">
+      <span class="card-title">Top picks — AI ensemble recommendation</span>
+      <button class="btn-secondary" style="font-size:11px;" onclick="document.getElementById('scanResults').style.display='none'">✕</button>
+    </div>
+    <div id="scanList"></div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="section-header">
+      <span class="card-title">Live signals</span>
+      <div class="tabs">
+        <button class="tab active" onclick="filterSig('all',this)">All</button>
+        <button class="tab" onclick="filterSig('buy',this)">Buy</button>
+        <button class="tab" onclick="filterSig('sell',this)">Sell</button>
+      </div>
+    </div>
+    <div class="signal-list" id="signalList"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Model consensus</div>
+    <div id="modelVotes"></div>
+    <div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--color-border-tertiary);">
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;">Email alert settings</div>
+      <div style="display:flex;gap:6px;flex-direction:column;">
+        <label style="font-size:11px;display:flex;align-items:center;gap:6px;"><input type="checkbox" checked id="emailProfit"> P&L alert on close</label>
+        <label style="font-size:11px;display:flex;align-items:center;gap:6px;"><input type="checkbox" checked id="emailSignal"> New high-conf signal</label>
+        <label style="font-size:11px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="emailHourly"> Hourly equity report</label>
+        <input class="ctrl-input" type="email" placeholder="your@email.com" id="emailAddr" style="margin-top:4px;" />
+        <button class="btn-primary" style="width:fit-content;" onclick="saveEmail()">Save alerts</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid3">
+  <div class="card">
+    <div class="card-title">Algorithm ensemble (20 models)</div>
+    <div class="algo-grid" id="algoGrid"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Risk management</div>
+    <div id="riskPanel"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Trade log</div>
+    <div class="trade-log" id="tradeLog"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="section-header">
+    <span class="card-title">Equity curve</span>
+    <span style="font-size:11px;color:var(--color-text-secondary);" id="equityLabel">+4.87% total return</span>
+  </div>
+  <div style="position:relative;width:100%;height:160px;">
+    <canvas id="equityChart" role="img" aria-label="Equity curve showing portfolio growth over time">Portfolio grew from $100,000 to $104,872.</canvas>
+  </div>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);padding-top:8px;border-top:0.5px solid var(--color-border-tertiary);">
+  <span>OpenClaw architecture · Alpaca / Binance ready · Paper mode active</span>
+  <span>⚠ Not financial advice. Trade at your own risk.</span>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const algos=[
+  {name:'LSTM',acc:96},{name:'XGBoost',acc:94},{name:'Random Forest',acc:89},
+  {name:'Transformer (TFT)',acc:93},{name:'GRU',acc:91},{name:'CNN-LSTM',acc:92},
+  {name:'Bi-LSTM',acc:94},{name:'SVM (RBF)',acc:88},{name:'XGB+LSTM',acc:96},
+  {name:'ARIMA-LSTM',acc:93},{name:'CNN 1D',acc:91},{name:'LightGBM',acc:90},
+  {name:'Ensemble Stack',acc:97},{name:'Prophet+ML',acc:87},{name:'ANN/MLP',acc:85},
+  {name:'Attn-LSTM',acc:94},{name:'RF+TechInd',acc:90},{name:'SVR',acc:86},
+  {name:'Deep LSTM',acc:96},{name:'GAN Hybrid',acc:88}
+];
+
+const signals=[
+  {sym:'NVDA',detail:'Tech · NASDAQ',action:'buy',conf:94,algo:'Ensemble'},
+  {sym:'TSLA',detail:'EV · Consumer',action:'sell',conf:81,algo:'LSTM'},
+  {sym:'AAPL',detail:'Tech · NASDAQ',action:'hold',conf:76,algo:'XGBoost'},
+  {sym:'MSFT',detail:'Cloud · Tech',action:'buy',conf:89,algo:'TFT'},
+  {sym:'AMD',detail:'Semis · Tech',action:'buy',conf:91,algo:'CNN-LSTM'},
+  {sym:'META',detail:'Social · Tech',action:'sell',conf:83,algo:'BiLSTM'},
+];
+
+const trades=[
+  {t:'14:32',sym:'NVDA',side:'b',qty:10,price:'892.40',pnl:'+$124'},
+  {t:'14:18',sym:'TSLA',side:'s',qty:5,price:'176.20',pnl:'+$43'},
+  {t:'13:55',sym:'AMD',side:'b',qty:20,price:'168.90',pnl:'+$87'},
+  {t:'13:41',sym:'META',side:'s',qty:8,price:'492.10',pnl:'-$31'},
+  {t:'13:22',sym:'AAPL',side:'b',qty:15,price:'211.40',pnl:'+$62'},
+  {t:'12:58',sym:'GOOGL',side:'b',qty:5,price:'178.20',pnl:'+$38'},
+  {t:'12:34',sym:'AMZN',side:'s',qty:3,price:'192.80',pnl:'-$14'},
+  {t:'12:11',sym:'MSFT',side:'b',qty:12,price:'418.60',pnl:'+$91'},
+];
+
+const tickers=[
+  {sym:'NVDA',price:'$892.40',chg:'+2.34%',up:true},
+  {sym:'AAPL',price:'$211.40',chg:'+0.87%',up:true},
+  {sym:'TSLA',price:'$176.20',chg:'-1.23%',up:false},
+  {sym:'MSFT',price:'$418.60',chg:'+1.12%',up:true},
+  {sym:'AMD',price:'$168.90',chg:'+3.41%',up:true},
+  {sym:'META',price:'$492.10',chg:'-0.67%',up:false},
+  {sym:'GOOGL',price:'$178.20',chg:'+0.54%',up:true},
+  {sym:'AMZN',price:'$192.80',chg:'+0.23%',up:true},
+];
+
+const modelVoteData=[
+  {name:'Buy signals',pct:62,color:'#10b981'},
+  {name:'Hold signals',pct:22,color:'#BA7517'},
+  {name:'Sell signals',pct:16,color:'#ef4444'},
+];
+
+const riskData=[
+  {k:'Max drawdown',v:'4.2%',bar:42,color:'#10b981'},
+  {k:'Sharpe ratio',v:'2.41',bar:80,color:'#378ADD'},
+  {k:'Position limit',v:'5% each',bar:50,color:'#7F77DD'},
+  {k:'Stop loss',v:'1.5%',bar:30,color:'#BA7517'},
+  {k:'Daily loss limit',v:'$2,000',bar:60,color:'#ef4444'},
+];
+
+const topPicks={
+  tech:[
+    {sym:'NVDA',name:'NVIDIA Corp',score:96,signal:'Strong buy',reason:'Breakout + LSTM trend confirmation, AI demand cycle'},
+    {sym:'AMD',name:'Advanced Micro Devices',score:91,signal:'Buy',reason:'Momentum + Transformer pattern, sector rotation'},
+    {sym:'MSFT',name:'Microsoft Corp',score:88,signal:'Buy',reason:'Ensemble consensus, cloud growth trajectory'},
+  ],
+  energy:[
+    {sym:'ENPH',name:'Enphase Energy',score:89,signal:'Buy',reason:'EMA crossover + RSI reset, solar tailwinds'},
+    {sym:'NEE',name:'NextEra Energy',score:85,signal:'Buy',reason:'Defensive positioning + dividend yield'},
+  ],
+  pharma:[
+    {sym:'LLY',name:'Eli Lilly',score:93,signal:'Strong buy',reason:'GLP-1 pipeline, LSTM trend + volume surge'},
+    {sym:'MRNA',name:'Moderna',score:79,signal:'Buy',reason:'BiLSTM directional signal, pipeline catalyst'},
+  ],
+  finance:[
+    {sym:'JPM',name:'JPMorgan Chase',score:87,signal:'Buy',reason:'Rate environment + earnings momentum'},
+    {sym:'GS',name:'Goldman Sachs',score:84,signal:'Buy',reason:'XGBoost feature signal, deal pipeline'},
+  ],
+  consumer:[
+    {sym:'AMZN',name:'Amazon',score:90,signal:'Buy',reason:'AWS + ad revenue, CNN chart pattern breakout'},
+    {sym:'SBUX',name:'Starbucks',score:76,signal:'Hold',reason:'Recovery thesis, ensemble mixed signal'},
+  ],
+  crypto:[
+    {sym:'IBIT',name:'iShares Bitcoin ETF',score:88,signal:'Buy',reason:'BTC momentum + Fear&Greed, GRU trend'},
+    {sym:'FBTC',name:'Fidelity Bitcoin ETF',score:85,signal:'Buy',reason:'Institutional flow + CNN pattern confirm'},
+  ],
+};
+
+function renderTickers(){
+  const s=document.getElementById('tickerStrip');
+  s.innerHTML=tickers.map(t=>`<div class="ticker-item"><span class="ticker-sym">${t.sym}</span><span class="ticker-price">${t.price}</span><span class="ticker-chg ${t.up?'up':'dn'}">${t.chg}</span></div>`).join('');
+}
+
+function renderAlgos(){
+  const g=document.getElementById('algoGrid');
+  g.innerHTML=algos.map(a=>`<div class="algo-item"><span class="algo-name">${a.name}</span><div style="display:flex;align-items:center;gap:4px;"><div class="algo-bar-wrap"><div class="algo-bar" style="width:${a.acc-70}%;"></div></div><span class="algo-acc">${a.acc}%</span></div></div>`).join('');
+}
+
+let currentFilter='all';
+function filterSig(f,el){
+  currentFilter=f;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderSignals();
+}
+
+function renderSignals(){
+  const list=signals.filter(s=>currentFilter==='all'||s.action===currentFilter);
+  document.getElementById('signalList').innerHTML=list.map(s=>`<div class="signal-item"><div class="signal-info"><span class="signal-sym">${s.sym}</span><span class="signal-detail">${s.detail} · ${s.algo}</span></div><div class="signal-action"><span class="badge ${s.action==='buy'?'buy':s.action==='sell'?'sell':'hold'}">${s.action.toUpperCase()}</span><span class="signal-conf">${s.conf}%</span></div></div>`).join('');
+}
+
+function renderModelVotes(){
+  document.getElementById('modelVotes').innerHTML=modelVoteData.map(m=>`<div class="model-vote"><span class="model-vote-label">${m.name}</span><div class="model-vote-bar"><div class="model-vote-fill" style="width:${m.pct}%;background:${m.color};"></div></div><span class="model-vote-pct">${m.pct}%</span></div>`).join('');
+}
+
+function renderRisk(){
+  document.getElementById('riskPanel').innerHTML=riskData.map(r=>`<div class="risk-row"><span class="risk-key">${r.k}</span><div style="display:flex;align-items:center;gap:8px;"><div class="pbar-wrap"><div class="pbar" style="width:${r.bar}%;background:${r.color};"></div></div><span class="risk-val">${r.v}</span></div></div>`).join('');
+}
+
+function renderTrades(){
+  document.getElementById('tradeLog').innerHTML=trades.map(t=>`<div class="trade-row"><span class="trade-time">${t.t}</span><span class="trade-sym">${t.sym}</span><span class="trade-side ${t.side}">${t.side==='b'?'BUY':'SELL'}</span><span class="trade-pnl ${t.pnl.startsWith('+')?'pnl-pos':'pnl-neg'}">${t.pnl}</span></div>`).join('');
+}
+
+function runScan(){
+  const domain=document.getElementById('domainSelect').value||'tech';
+  const picks=(topPicks[domain]||topPicks.tech);
+  const el=document.getElementById('scanList');
+  el.innerHTML=picks.map(p=>`<div class="scan-result"><div style="display:flex;align-items:center;justify-content:space-between;"><div><span class="scan-sym">${p.sym}</span> <span style="font-size:11px;color:var(--color-text-secondary);">${p.name}</span></div><span class="badge ${p.signal.includes('Strong')?'buy':p.signal==='Buy'?'buy':'hold'}">${p.signal}</span></div><div class="scan-meta">${p.reason}</div><div class="scan-scores"><span class="score-pill high">AI score: ${p.score}%</span><span class="score-pill">Ensemble vote</span><span class="score-pill">LSTM confirmed</span></div></div>`).join('');
+  document.getElementById('scanResults').style.display='block';
+}
+
+function saveEmail(){
+  const addr=document.getElementById('emailAddr').value;
+  if(addr)alert('Email alerts configured for: '+addr+'\n\nYou will receive P&L notifications and trade alerts.');
+}
+
+let trading=true;
+function toggleTrading(){
+  trading=!trading;
+  const btn=document.querySelector('.btn-primary');
+  btn.textContent=trading?'⏸ Pause trading':'▶ Resume trading';
+  btn.style.background=trading?'#10b981':'#BA7517';
+  document.querySelector('.dot').style.background=trading?'#10b981':'#BA7517';
+}
+
+function buildEquityChart(){
+  const pts=[];
+  let v=100000;
+  for(let i=0;i<60;i++){
+    v+=v*(Math.random()*0.008-0.002);
+    pts.push(Math.round(v));
+  }
+  pts[59]=104872;
+  new Chart(document.getElementById('equityChart'),{
+    type:'line',
+    data:{
+      labels:pts.map((_,i)=>''),
+      datasets:[{
+        data:pts,
+        borderColor:'#10b981',
+        borderWidth:1.5,
+        pointRadius:0,
+        fill:true,
+        backgroundColor:'rgba(16,185,129,0.08)',
+        tension:0.3
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.raw.toLocaleString()}}},
+      scales:{x:{display:false},y:{display:true,grid:{color:'rgba(128,128,128,0.08)'},ticks:{font:{size:10},callback:v=>'$'+Math.round(v/1000)+'k'}}}
+    }
+  });
+}
+
+renderTickers();
+renderAlgos();
+renderSignals();
+renderModelVotes();
+renderRisk();
+renderTrades();
+buildEquityChart();
+
+setInterval(()=>{
+  const d=document.getElementById('portfolioVal');
+  const base=104872+Math.round((Math.random()-0.48)*50);
+  d.textContent='$'+base.toLocaleString();
+  const tc=document.getElementById('tradeCount');
+  tc.textContent=parseInt(tc.textContent)+(Math.random()>0.7?1:0);
+},3000);
+</script>

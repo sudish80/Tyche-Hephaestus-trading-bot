@@ -1,0 +1,4 @@
+# Dockerfile for Ollama LLM service
+FROM ollama/ollama:latest
+# Ollama runs as a service on port 11434 by default
+EXPOSE 11434

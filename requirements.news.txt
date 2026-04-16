@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+youtube-transcript-api
+pytube
+beautifulsoup4
+newspaper3k
+requests
+transformers
+torch
+python-dotenv

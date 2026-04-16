@@ -1,0 +1,17 @@
+# Dockerfile for Celery Worker
+
+FROM python:3.11-slim AS builder
+WORKDIR /app
+COPY ./backend/ ./backend/
+COPY ./db/ ./db/
+COPY ./requirements.txt ./
+RUN pip install --upgrade pip && pip install --user --no-cache-dir -r requirements.txt
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY --from=builder /root/.local /root/.local
+COPY ./backend/ ./backend/
+COPY ./db/ ./db/
+COPY ./requirements.txt ./
+ENV PATH=/root/.local/bin:$PATH
+CMD ["celery", "-A", "backend.main.celery", "worker", "--loglevel=info"]

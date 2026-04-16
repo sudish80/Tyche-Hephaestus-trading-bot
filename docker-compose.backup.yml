@@ -1,0 +1,27 @@
+version: '3.8'
+services:
+  pg_backup:
+    image: postgres:15
+    container_name: pg_backup
+    environment:
+      - PGPASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - ./db_backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      "mkdir -p /backups && \
+      pg_dump -h db -U ${POSTGRES_USER} -F c -b -v -f /backups/backup_$(date +%Y%m%d_%H%M%S).dump ${POSTGRES_DB} && \
+      echo 'Backup complete.' && sleep 3600"
+    depends_on:
+      - db
+  redis_backup:
+    image: redis:7
+    container_name: redis_backup
+    command: ["redis-cli", "--rdb", "/data/redis-backup.rdb"]
+    volumes:
+      - redis_data:/data
+      - ./redis_backups:/backups
+    depends_on:
+      - redis
+volumes:
+  redis_data:

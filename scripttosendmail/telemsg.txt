@@ -1,0 +1,92 @@
+
+# Message Templates for Trading System Notifications
+
+## 1 Minute Report
+
+Trading System Update (Last 1 Minute):
+- Trades Executed: {trade_count}
+- Total P&L: {profit_loss}
+- Top Movers: {top_movers}
+- Time: {timestamp}
+
+Example:
+Trading System Update (Last 1 Minute):
+- Trades Executed: 3
+- Total P&L: $120.50
+- Top Movers: AAPL (+$80), TSLA (-$30), GOOG (+$70)
+- Time: 2026-02-24 14:01:00
+
+---
+
+## 1 Hour Report
+
+Trading System Summary (Last 1 Hour):
+- Trades Executed: {trade_count}
+- Total P&L: {profit_loss}
+- Biggest Winner: {biggest_winner}
+- Biggest Loser: {biggest_loser}
+- Companies Traded: {companies}
+- Time: {timestamp}
+
+Example:
+Trading System Summary (Last 1 Hour):
+- Trades Executed: 25
+- Total P&L: $1,250.00
+- Biggest Winner: AAPL (+$500)
+- Biggest Loser: TSLA (-$200)
+- Companies Traded: AAPL, TSLA, GOOG, MSFT
+- Time: 2026-02-24 14:00:00
+
+---
+
+## 1 Day Report
+
+Trading System Daily Report:
+- Trades Executed: {trade_count}
+- Total P&L: {profit_loss}
+- Top 3 Winners: {top_winners}
+- Top 3 Losers: {top_losers}
+- Companies Traded: {companies}
+- Time: {timestamp}
+
+Example:
+Trading System Daily Report:
+- Trades Executed: 120
+- Total P&L: $5,800.00
+- Top 3 Winners: AAPL (+$2,000), MSFT (+$1,500), GOOG (+$1,200)
+- Top 3 Losers: TSLA (-$500), NFLX (-$300), AMZN (-$200)
+- Companies Traded: AAPL, MSFT, GOOG, TSLA, NFLX, AMZN
+- Time: 2026-02-24 23:59:00
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ OVERALL PERFORMANCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Total P/L: ${total_pl} ({total_pl_percent}%)
+Total Trades: {total_trades}
+Winning Trades: {winning_trades} ({win_rate}%)
+Losing Trades: {losing_trades}
+Total Volume: ${total_volume}
+Total Fees: ${total_fees}
+total money the account :
+profit till this time :
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ TRANSACTION HISTORY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{for tx in transactions}
+ {tx.time} | {tx.action} {tx.qty} {tx.symbol}
+   Price: ${tx.price} | Total: ${tx.total}
+   P/L: ${tx.pl} ({tx.pl_percent}%) | Fee: ${tx.fee}
+   └─ {tx.company}
+{endfor}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ PERFORMANCE BY SYMBOL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{for symbol in symbols}
+{symbol}: ${symbol_pl} ({symbol_trades} trades)
+{endfor}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ BEST TRADE: {best_trade} (+${best_pl})
+  WORST TRADE: {worst_trade} (${worst_pl})
+Report generated: {timestamp}

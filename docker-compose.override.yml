@@ -1,0 +1,50 @@
+# docker-compose.override.yml for paper-mode development defaults
+# This override enables local development with paper trading (simulated orders)
+# and skips database initialization for fast iteration
+
+services:
+  backend:
+    environment:
+      BROKER: paper
+      SKIP_DB_INIT: "1"
+      PAPER_STARTING_CASH: "100000"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      JWT_SECRET: "dev-secret-key-not-for-production"
+      JWT_ALGORITHM: "HS256"
+      JWT_EXPIRY_MINUTES: "60"
+    # Enable hot-reload for development
+    volumes:
+      - ./backend:/app/backend
+    # In paper mode, still depend on redis but database is optional
+    depends_on:
+      - redis
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    environment:
+      REACT_APP_API_URL: http://localhost:8000
+      SKIP_REFRESH: "false"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+
+  news:
+    environment:
+      SKIP_DB_INIT: "1"
+    depends_on:
+      - redis
+
+  postgres:
+    # Keep postgres available but not required for paper mode
+    # Can be started separately if needed for full integration testing
+    profiles: ["full-stack"]
+
+  redis:
+    # Redis is required for cache/session management
+    command: redis-server --appendonly no --maxmemory 256mb
+    ports:
+      - "6379:6379"
+
+
+

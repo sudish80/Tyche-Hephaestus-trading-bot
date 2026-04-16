@@ -1,0 +1,6 @@
+pytest
+pytest-cov
+coverage
+httpx
+slowapi
+starlette-limiter

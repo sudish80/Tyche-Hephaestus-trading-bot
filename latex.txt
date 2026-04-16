@@ -1,0 +1,233 @@
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{enumitem}
+	itle{Quick Project Deployment Guide}
+\date{\today}
+\begin{document}
+\maketitle
+	ableofcontents
+\newpage
+
+% --- Pipeline/System Diagram ---
+\section{System Pipeline Overview}
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.95\textwidth]{pipeline_diagram.pdf} % Export the Mermaid diagram as PDF and include here
+\caption{Full System Pipeline: User, Frontend, Backend, Broker APIs, News, Ollama, Database, Celery, Redis, Audit}
+\end{figure}
+
+\newpage
+% --- Setup and Deployment ---
+\section{Setup and Deployment}
+\subsection{Requirements}
+\begin{itemize}[noitemsep]
+  \item Docker, Docker Compose, Node.js, Python 3.9+
+  \item Copy \.env.example to \.env, fill secrets (DB, JWT, API keys)
+\end{itemize}
+\subsection{Starting All Services}
+\begin{verbatim}
+docker-compose up --build
+\end{verbatim}
+Frontend: \url{http://localhost:3000} \hspace{1em} Backend: \url{http://localhost:8000}
+
+\newpage
+% --- API Keys and Official Documentation ---
+\section{API Keys and Official Documentation}
+\subsection{Alpaca}
+Register at \url{https://alpaca.markets/}. API keys are in your dashboard. See \url{https://alpaca.markets/docs/api-references/trading-api/}.
+\subsection{Binance}
+Register at \url{https://binance.com}, go to API Management for keys. See \url{https://binance-docs.github.io/apidocs/spot/en/}.
+\subsection{IBKR (Interactive Brokers)}
+Download TWS, enable API in settings, generate keys. See \url{https://interactivebrokers.github.io/} for license and docs.
+\subsection{Ollama}
+Download and install from \url{https://ollama.com/}. See \url{https://docs.ollama.com/} for running, training, and using models.
+
+\newpage
+% --- Backend Modules ---
+\section{Backend Modules}
+\subsection{File Overview}
+% List and describe each backend file/module here
+\begin{itemize}
+  \item \textbf{main.py}: FastAPI app, endpoints, admin tools, audit logging
+  \item \textbf{algorithms.py}: Trading algorithms, voting logic
+  \item \textbf{broker_api.py}: Alpaca integration, credential management
+  \item \textbf{binance_api.py}: Binance integration, credential management
+  \item \textbf{ib_api.py}: Interactive Brokers integration, credential management
+  \item \textbf{db.py}: SQLite connection pool, trade history
+  \item \textbf{pg_db.py}: PostgreSQL connection pool, user management, RLS
+  \item ... (add all backend files/modules)
+\end{itemize}
+
+\subsection{Key Functions and Usage}
+% For each file, describe main classes/functions, usage, and code snippets
+
+\newpage
+% --- Features Modules ---
+\section{Features Modules}
+\begin{itemize}
+  \item auto_report.py: Automated reporting
+  \item auto_trading.py: Automated trading logic
+  \item portfolio_rebalancing.py: Portfolio rebalancing
+  \item scheduled_rebalancing.py: Scheduled rebalancing
+  \item ...
+\end{itemize}
+
+\newpage
+% --- News Service ---
+\section{News Service}
+\begin{itemize}
+  \item alerting.py: Alerts via email/telegram
+  \item api.py: News API endpoints
+  \item celery_scheduler.py: Celery-based scheduling
+  \item custom_alerts.py: Custom alert logic
+  \item llm_filter.py: LLM-based news filtering
+  \item scheduler.py: News scheduling
+  \item scoring.py: News scoring
+  \item sentiment.py: Sentiment analysis
+  \item web_scraper.py: Web scraping for news
+  \item youtube_collector.py: YouTube news collection
+  \item ...
+\end{itemize}
+
+\newpage
+% --- Frontend Modules ---
+\section{Frontend Modules}
+\subsection{Components}
+\begin{itemize}
+  \item ApiKeyPopup.jsx: API key entry popup
+  \item Dashboard.jsx: Main dashboard
+  \item ... (list all components)
+\end{itemize}
+
+\newpage
+% --- Ollama Guide ---
+\section{Ollama: Download, Install, Train}
+\subsection{Download and Install}
+Visit \url{https://ollama.com/} and follow the Quickstart guide.
+\subsection{Training Your Own Model}
+See \url{https://docs.ollama.com/} for model training and custom LLMs.
+\subsection{Integration}
+Example code and integration steps.
+
+\newpage
+% --- Database ---
+\section{Database}
+\subsection{PostgreSQL}
+User, trades, audit logs. Schema, migration, and RLS details.
+\subsection{SQLite}
+Local trade history (demo).
+
+\newpage
+% --- Security ---
+\section{Security}
+Vault for secrets, JWT, password hashing, audit logging.
+
+\newpage
+% --- Deployment ---
+\section{Deployment}
+Docker Compose, .env, production tips.
+
+\newpage
+% --- Appendices ---
+\section{Appendices}
+Example .env, troubleshooting, references.
+
+\end{document}
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\title{Project Deployment and Usage Guide}
+\author{Your Project Name}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+This document provides a comprehensive guide for deploying, configuring, and using the full-stack trading system project. It covers backend, frontend, database, authentication, and admin features.
+
+\section{Prerequisites}
+\begin{itemize}[noitemsep]
+  \item Docker and Docker Compose installed
+  \item Node.js and npm (for frontend development)
+  \item Python 3.9+ (for backend development)
+  \item PostgreSQL (if running database outside Docker)
+  \item Secure .env file with all required secrets and API keys
+\end{itemize}
+
+\section{Environment Setup}
+\begin{enumerate}[noitemsep]
+  \item Copy the provided \.env.example to \.env and fill in all required values (database URL, JWT secret, broker API keys, etc).
+  \item For production, use strong, unique secrets and production endpoints.
+\end{enumerate}
+
+\section{Starting the Project}
+\begin{enumerate}[noitemsep]
+  \item Open a terminal in the project root (where \texttt{docker-compose.yml} is located).
+  \item Run:
+    \begin{verbatim}
+    docker-compose up --build
+    \end{verbatim}
+  \item This will build and start all services: backend, frontend, database, Redis, Celery, etc.
+  \item Access the frontend at \url{http://localhost:3000} and the backend API at \url{http://localhost:8000} (or as configured).
+\end{enumerate}
+
+\section{First Launch: API Key Popup}
+\begin{enumerate}[noitemsep]
+  \item On first frontend load, a popup will prompt for your API key.
+  \item Enter your key and optionally check ``Don't show again'' to save it in your browser.
+  \item The popup will not appear again unless the key is missing.
+\end{enumerate}
+
+\section{User Registration and Login}
+\begin{enumerate}[noitemsep]
+  \item Register a new user via the /auth/register endpoint or the provided registration UI (if available).
+  \item Login with your email and password. JWT tokens are used for authentication.
+  \item Accounts are locked after repeated failed logins for security.
+\end{enumerate}
+
+\section{Admin Features}
+\begin{itemize}[noitemsep]
+  \item Admin users can:
+    \begin{itemize}
+      \item List all users: \texttt{/admin/users}
+      \item Activate/deactivate users: \texttt{/admin/user/status}
+      \item Reset user passwords: \texttt{/admin/user/reset\_password}
+    \end{itemize}
+  \item All admin actions are logged in the audit log.
+\end{itemize}
+
+\section{Trading and Analytics}
+\begin{itemize}[noitemsep]
+  \item The backend connects to live broker APIs (Alpaca, Binance, IB) for real trading and analytics.
+  \item Portfolio, PnL, and risk analytics are available in the dashboard.
+  \item All trading actions are logged and auditable.
+\end{itemize}
+
+\section{Security and Best Practices}
+\begin{itemize}[noitemsep]
+  \item Always use HTTPS in production.
+  \item Store secrets securely and never commit them to version control.
+  \item Regularly back up your database and audit logs.
+  \item Monitor for suspicious activity and review audit logs.
+\end{itemize}
+
+\section{Troubleshooting}
+\begin{itemize}[noitemsep]
+  \item Check Docker logs for errors: \texttt{docker-compose logs}
+  \item Ensure all environment variables are set correctly.
+  \item Verify database connectivity and migrations.
+  \item For frontend issues, check the browser console and network tab.
+\end{itemize}
+
+\section{Extending the Project}
+\begin{itemize}[noitemsep]
+  \item Add new broker integrations by extending the backend API modules.
+  \item Customize the frontend dashboard by editing React components.
+  \item Implement additional admin or user features as needed.
+\end{itemize}
+
+\section{Support}
+For further help, contact the project maintainers or consult the README files in each major directory.
+
+\end{document}

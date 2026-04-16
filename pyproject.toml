@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0", "pybind11>=2.10.0", "numpy"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trading-algo-cpp"
+version = "0.1.0"
+description = "High-performance C++ trading algorithms"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.20", "pybind11>=2.10"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-benchmark"]
+
+[tool.setuptools]
+packages = ["backend"]
+
+[tool.setuptools.package-data]
+"backend.cpp_algorithms" = ["*.cpp"]

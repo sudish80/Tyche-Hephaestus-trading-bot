@@ -1,0 +1,3 @@
+# ...existing code...
+RUN pip install pytest pytest-cov
+CMD ["pytest"]

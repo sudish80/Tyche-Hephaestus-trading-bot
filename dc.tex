@@ -1,0 +1,2610 @@
+\documentclass[12pt,a4paper]{book}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{fancyhdr}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage[hidelinks]{hyperref}
+
+\geometry{margin=1in}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Trading System Documentation}
+\lhead{\rightmark}
+\cfoot{\thepage}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  postbreak=\mbox{\textcolor{red}{$\hookrightarrow$}\space},
+  frame=single,
+  backgroundcolor=\color{lightgray!10},
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red},
+  identifierstyle=\color{black},
+  showstringspaces=false,
+  tabsize=2
+}
+
+\title{Full-Stack Trading Application\\Comprehensive Documentation and Deployment Guide}
+\author{Development Team}
+\date{\today}
+
+\begin{document}
+
+\frontmatter
+\maketitle
+
+\tableofcontents
+\newpage
+
+\listoffigures
+\newpage
+
+\chapter{Introduction and Overview}
+
+\section{Project Architecture}
+This comprehensive full-stack trading application integrates multiple broker APIs, news services, machine learning models, and advanced backend services. The system is designed for both paper trading and live trading with real capital, featuring enterprise-grade security, audit logging, and role-based access control.
+
+\subsection{Technology Stack}
+\begin{itemize}[noitemsep]
+  \item \textbf{Backend}: Python 3.9+, FastAPI, PostgreSQL, Redis, Celery
+  \item \textbf{Frontend}: React 18+, WebSocket support for real-time updates
+  \item \textbf{APIs}: Alpaca, Binance, Interactive Brokers (IB), Ollama LLM
+  \item \textbf{DevOps}: Docker, Docker Compose, Alembic (migrations)
+  \item \textbf{Security}: bcrypt (password hashing), JWT (authentication), HashiCorp Vault (secrets management)
+  \item \textbf{Messaging}: Redis (caching, pub/sub), Celery (task queuing)
+  \item \textbf{Monitoring}: Audit logging, health checks, error tracking
+\end{itemize}
+
+\subsection{System Components}
+\begin{enumerate}[noitemsep]
+  \item \textbf{Frontend Application}: React-based web interface for dashboard, analytics, trading controls
+  \item \textbf{Backend API}: FastAPI server handling authentication, trading logic, broker communication
+  \item \textbf{Database Layer}: PostgreSQL for persistent data (users, trades, audit logs), SQLite for local trading history
+  \item \textbf{Broker Services}: Real-time integration with Alpaca, Binance, and Interactive Brokers
+  \item \textbf{News Service}: Web scraping, YouTube collection, sentiment analysis, LLM filtering
+  \item \textbf{Task Queue}: Celery workers for async jobs (backtesting, report generation, scheduled rebalancing)
+  \item \textbf{Cache Layer}: Redis for session management, caching, rate limiting
+  \item \textbf{LLM Engine}: Ollama integration for news filtering and custom model training
+\end{enumerate}
+
+\subsection{Key Features}
+\begin{itemize}[noitemsep]
+  \item Multi-broker support with unified interface
+  \item Real-time portfolio tracking and PnL analytics
+  \item News-driven trading signals with LLM filtering
+  \item 100+ expert trading algorithms with consensus voting
+  \item Automated portfolio rebalancing
+  \item User registration, authentication, and admin dashboard
+  \item Comprehensive audit logging for compliance
+  \item Paper trading mode for risk-free backtesting
+  \item API key management via secure popup
+  \item Advanced risk metrics (Sharpe ratio, drawdown, correlation)
+  \item Real-time order book and tick data visualization
+\end{itemize}
+
+\mainmatter
+
+\chapter{Project Setup and Deployment}
+
+\section{Prerequisites and System Requirements}
+
+\subsection{Hardware Requirements}
+\begin{itemize}[noitemsep]
+  \item Minimum: 4 CPU cores, 8 GB RAM, 50 GB disk space
+  \item Recommended for production: 8+ cores, 16+ GB RAM, 100+ GB SSD
+  \item Network: Stable internet connection with low latency (esp. for live trading)
+\end{itemize}
+
+\subsection{Software Requirements}
+\begin{itemize}[noitemsep]
+  \item Docker 20.10+ and Docker Compose 2.0+
+  \item Node.js 16+ and npm 8+
+  \item Python 3.9+ (if developing locally without Docker)
+  \item Git 2.30+ for version control
+  \item Optional: HashiCorp Vault for production secrets management
+  \item Optional: Nginx for reverse proxy in production
+\end{itemize}
+
+\section{Environment Configuration}
+
+\subsection{Creating .env File}
+\begin{lstlisting}[language=bash]
+# Database Configuration
+DATABASE_URL=postgresql://user:password@postgres:5432/trading_db
+SQLITE_DB_PATH=db/trades.db
+
+# Authentication
+JWT_SECRET=your-super-secret-key-min-32-chars-long
+JWT_ALGORITHM=HS256
+JWT_EXPIRATION_HOURS=24
+
+# Broker APIs
+ALPACA_API_KEY=your_alpaca_key
+ALPACA_API_SECRET=your_alpaca_secret
+ALPACA_BASE_URL=https://paper-api.alpaca.markets
+
+BINANCE_API_KEY=your_binance_key
+BINANCE_API_SECRET=your_binance_secret
+
+IB_HOST=127.0.0.1
+IB_PORT=7497
+IB_CLIENT_ID=1
+
+# Vault (Optional for production)
+VAULT_ADDR=https://vault.example.com:8200
+VAULT_TOKEN=your-vault-token
+
+# Email/Alerts
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your-email@gmail.com
+SMTP_PASSWORD=your-app-password
+
+TELEGRAM_BOT_TOKEN=your-telegram-bot-token
+TELEGRAM_CHAT_ID=your-chat-id
+
+# Redis and Celery
+REDIS_URL=redis://redis:6379/0
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+# API Rate Limits
+RATE_LIMIT_PER_MINUTE=100
+RATE_LIMIT_PER_HOUR=1000
+
+# Paper Trading
+BROKER=paper
+PAPER_STARTING_CASH=100000
+PAPER_PRICE_AAPL=182.50
+PAPER_PRICE_GOOGL=140.25
+
+# Ollama LLM
+OLLAMA_API_URL=http://ollama:11434
+OLLAMA_MODEL=llama2
+
+# Application
+DEBUG=False
+LOG_LEVEL=INFO
+API_HOST=0.0.0.0
+API_PORT=8000
+FRONTEND_PORT=3000
+
+# Security
+CORS_ORIGINS=http://localhost:3000,http://localhost:8080
+ALLOWED_HOSTS=localhost,127.0.0.1,api.example.com
+\end{lstlisting}
+
+\section{Docker Compose Setup}
+
+\subsection{docker-compose.yml Structure}
+The docker-compose.yml file orchestrates all services. Key services include:
+
+\begin{itemize}[noitemsep]
+  \item \textbf{Backend}: FastAPI application on port 8000
+  \item \textbf{Frontend}: React app on port 3000
+  \item \textbf{PostgreSQL}: Database on port 5432 (internal)
+  \item \textbf{Redis}: Cache layer on port 6379 (internal)
+  \item \textbf{Celery Worker}: Async task processing
+  \item \textbf{Celery Beat}: Scheduled task triggering
+  \item \textbf{Ollama}: LLM service on port 11434 (optional)
+\end{itemize}
+
+\subsection{Building and Starting Services}
+\begin{lstlisting}[language=bash]
+# Build all services
+docker-compose build
+
+# Start all services in background
+docker-compose up -d
+
+# View logs
+docker-compose logs -f backend
+
+# Stop services
+docker-compose down
+
+# Remove volumes (WARNING: data loss!)
+docker-compose down -v
+
+# Run migrations
+docker-compose exec backend alembic upgrade head
+
+# Create superuser (admin)
+docker-compose exec backend python -c \
+  "from backend.pg_db import create_admin; create_admin()"
+\end{lstlisting}
+
+\section{Database Migration and Initialization}
+
+\subsection{Alembic Configuration}
+Alembic handles schema migrations. Configuration is in \texttt{alembic.ini}:
+
+\begin{lstlisting}[language=ini]
+[alembic]
+script_location = alembic
+sqlalchemy.url = env:DATABASE_URL
+
+[loggers]
+keys = root,sqlalchemy,alembic
+
+[handlers]
+keys = console
+
+[formatters]
+keys = generic
+\end{lstlisting}
+
+\subsection{Running Migrations}
+\begin{lstlisting}[language=bash]
+# Generate new migration
+alembic revision --autogenerate -m "Add new_column to users"
+
+# Apply pending migrations
+alembic upgrade head
+
+# Show current revision
+alembic current
+
+# Downgrade one revision
+alembic downgrade -1
+
+# Show migration history
+alembic history
+\end{lstlisting}
+
+\chapter{Backend Architecture and Modules}
+
+\section{FastAPI Application (backend/main.py)}
+
+\subsection{Overview}
+The main FastAPI application handles all HTTP endpoints, authentication, admin operations, and audit logging. It serves as the central API gateway for the frontend and broker services.
+
+\subsection{Authentication Endpoints}
+\begin{lstlisting}[language=python]
+# User registration
+POST /auth/register
+{
+  "email": "user@example.com",
+  "password": "secure_password_8+chars"
+}
+
+# User login
+POST /auth/login
+{
+  "email": "user@example.com",
+  "password": "secure_password"
+}
+
+# Response: JWT token
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "bearer",
+  "user_id": 1,
+  "email": "user@example.com",
+  "role": "user"
+}
+
+# Logout
+POST /auth/logout
+Authorization: Bearer {token}
+
+# Refresh token
+POST /auth/refresh
+Authorization: Bearer {token}
+\end{lstlisting}
+
+\subsection{Admin Endpoints}
+\begin{lstlisting}[language=python]
+# List all users (admin only)
+GET /admin/users
+Authorization: Bearer {admin_token}
+
+# Set user status (activate/deactivate)
+POST /admin/user/status
+Authorization: Bearer {admin_token}
+{
+  "user_id": 2,
+  "is_active": false
+}
+
+# Reset user password (admin only)
+POST /admin/user/reset_password
+Authorization: Bearer {admin_token}
+{
+  "user_id": 2,
+  "new_password": "new_secure_password_8+"
+}
+
+# Get audit logs (admin)
+GET /admin/audit-logs?days=30
+Authorization: Bearer {admin_token}
+
+# Get user audit logs
+GET /admin/user/{user_id}/audit-logs
+Authorization: Bearer {admin_token}
+\end{lstlisting}
+
+\subsection{Trading Endpoints}
+\begin{lstlisting}[language=python]
+# Get portfolio
+GET /trading/portfolio
+Authorization: Bearer {token}
+
+# Get positions
+GET /trading/positions
+Authorization: Bearer {token}
+
+# Get recent trades
+GET /trading/trades?limit=50
+Authorization: Bearer {token}
+
+# Place order
+POST /trading/orders
+Authorization: Bearer {token}
+{
+  "symbol": "AAPL",
+  "qty": 10,
+  "side": "buy",
+  "order_type": "market"
+}
+
+# Get PnL
+GET /trading/pnl
+Authorization: Bearer {token}
+
+# Get account balance
+GET /trading/account
+Authorization: Bearer {token}
+\end{lstlisting}
+
+\subsection{Key Implementations}
+\begin{lstlisting}[language=python]
+# Password hashing
+import bcrypt
+from passlib.context import CryptContext
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+def verify_password(password: str, hash: str) -> bool:
+    return pwd_context.verify(password, hash)
+
+# JWT token creation
+import jwt
+from datetime import datetime, timedelta
+
+def create_jwt_token(user_id: int, email: str, role: str) -> str:
+    payload = {
+        "user_id": user_id,
+        "email": email,
+        "role": role,
+        "exp": datetime.utcnow() + timedelta(hours=24),
+        "iat": datetime.utcnow()
+    }
+    return jwt.encode(payload, os.getenv("JWT_SECRET"), algorithm="HS256")
+
+def verify_jwt_token(token: str) -> dict:
+    try:
+        payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+# Audit logging
+def log_audit(user_id: int, action: str, details: dict):
+    conn = get_pg_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO audit_logs 
+                   (timestamp, user_id, action, details) 
+                   VALUES (NOW(), %s, %s, %s)""",
+                (user_id, action, json.dumps(details))
+            )
+            conn.commit()
+    finally:
+        release_pg_connection(conn)
+
+# Admin requirement
+def require_admin(user=Depends(get_current_user)):
+    if not user or user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+\end{lstlisting}
+
+\section{Trading Algorithms (backend/algorithms.py)}
+
+\subsection{Overview}
+The algorithms module contains 100+ expert trading strategies. Each algorithm analyzes market data and returns a signal: \texttt{buy}, \texttt{sell}, or \texttt{hold}.
+
+\subsection{Algorithm Structure}
+\begin{lstlisting}[language=python]
+"""
+Trading Algorithms Implementation
+Each function returns a signal: 'buy', 'sell', or 'hold'
+Expected data format: 
+{
+  "open": [...], 
+  "high": [...], 
+  "low": [...], 
+  "close": [...], 
+  "volume": [...]
+}
+"""
+
+def _calculate_sma(values: np.ndarray, period: int) -> float:
+    """Calculate Simple Moving Average"""
+    if len(values) < period:
+        return values[-1] if len(values) > 0 else 0
+    return float(np.mean(values[-period:]))
+
+def _calculate_ema(values: np.ndarray, period: int) -> float:
+    """Calculate Exponential Moving Average"""
+    if len(values) < period:
+        return values[-1] if len(values) > 0 else 0
+    alpha = 2 / (period + 1)
+    ema = values[0]
+    for val in values[1:]:
+        ema = alpha * val + (1 - alpha) * ema
+    return float(ema)
+
+def _calculate_rsi(values: np.ndarray, period: int = 14) -> float:
+    """Calculate Relative Strength Index"""
+    if len(values) < period + 1:
+        return 50.0
+    
+    deltas = np.diff(values)
+    seed = deltas[:period+1]
+    up = seed[seed >= 0].sum() / period
+    down = -seed[seed < 0].sum() / period
+    
+    rs = up / down if down else 100
+    return 100.0 - (100.0 / (1.0 + rs))
+
+def _calculate_macd(values: np.ndarray) -> tuple:
+    """Calculate MACD (Moving Average Convergence Divergence)"""
+    ema_12 = _calculate_ema(values, 12)
+    ema_26 = _calculate_ema(values, 26)
+    macd_line = ema_12 - ema_26
+    signal_line = _calculate_ema(np.array([macd_line]), 9)
+    histogram = macd_line - signal_line
+    return macd_line, signal_line, histogram
+
+def algorithm_001_sma_crossover(data: Dict) -> str:
+    """Simple Moving Average Crossover Strategy"""
+    close = _get_data_array(data, "close")
+    sma_20 = _calculate_sma(close, 20)
+    sma_50 = _calculate_sma(close, 50)
+    
+    if sma_20 > sma_50:
+        return "buy"
+    elif sma_20 < sma_50:
+        return "sell"
+    else:
+        return "hold"
+
+def algorithm_002_rsi_oversold(data: Dict) -> str:
+    """RSI Oversold/Overbought Strategy"""
+    close = _get_data_array(data, "close")
+    rsi = _calculate_rsi(close)
+    
+    if rsi < 30:
+        return "buy"
+    elif rsi > 70:
+        return "sell"
+    else:
+        return "hold"
+
+def algorithm_003_macd_crossover(data: Dict) -> str:
+    """MACD Crossover Strategy"""
+    close = _get_data_array(data, "close")
+    macd, signal, hist = _calculate_macd(close)
+    
+    if macd > signal:
+        return "buy"
+    elif macd < signal:
+        return "sell"
+    else:
+        return "hold"
+
+def algorithm_004_bollinger_bands(data: Dict) -> str:
+    """Bollinger Bands Strategy"""
+    close = _get_data_array(data, "close")
+    sma = _calculate_sma(close, 20)
+    std = np.std(close[-20:]) if len(close) >= 20 else 0
+    
+    upper_band = sma + (std * 2)
+    lower_band = sma - (std * 2)
+    
+    if close[-1] < lower_band:
+        return "buy"
+    elif close[-1] > upper_band:
+        return "sell"
+    else:
+        return "hold"
+
+# ... additional 96+ algorithms following similar patterns ...
+
+def execute_consensus_trading(data: Dict, threshold: float = 0.8) -> str:
+    """
+    Execute consensus-based trading decision.
+    Requires 80%+ of algorithms to agree on a signal.
+    """
+    algorithms = [
+        algorithm_001_sma_crossover,
+        algorithm_002_rsi_oversold,
+        algorithm_003_macd_crossover,
+        algorithm_004_bollinger_bands,
+        # ... plus 96 more algorithms ...
+    ]
+    
+    signals = [algo(data) for algo in algorithms]
+    
+    buy_count = signals.count("buy")
+    sell_count = signals.count("sell")
+    total = len(signals)
+    
+    buy_ratio = buy_count / total
+    sell_ratio = sell_count / total
+    
+    if buy_ratio >= threshold:
+        return "buy"
+    elif sell_ratio >= threshold:
+        return "sell"
+    else:
+        return "hold"
+\end{lstlisting}
+
+\section{Broker Integration (Alpaca, Binance, IB)}
+
+\subsection{Alpaca Broker API (backend/broker_api.py)}
+\begin{lstlisting}[language=python]
+import alpaca_trade_api as tradeapi
+import os
+import threading
+import logging
+from tenacity import retry, stop_after_attempt, wait_fixed
+
+logger = logging.getLogger("broker_api")
+
+_alpaca_api = None
+_alpaca_lock = threading.Lock()
+
+def get_alpaca_api():
+    """Get or initialize Alpaca API client (singleton)"""
+    global _alpaca_api
+    if _alpaca_api is None:
+        with _alpaca_lock:
+            if _alpaca_api is None:
+                _alpaca_api = tradeapi.REST(
+                    key_id=os.getenv("ALPACA_API_KEY"),
+                    secret_key=os.getenv("ALPACA_API_SECRET"),
+                    base_url=os.getenv("ALPACA_BASE_URL", 
+                        "https://paper-api.alpaca.markets"),
+                    api_version="v2"
+                )
+    return _alpaca_api
+
+@retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
+def get_alpaca_positions():
+    """Fetch all open positions from Alpaca"""
+    api = get_alpaca_api()
+    positions = api.list_positions()
+    return [
+        {
+            "symbol": pos.symbol,
+            "qty": float(pos.qty),
+            "side": pos.side,
+            "avg_fill_price": float(pos.avg_fill_price),
+            "current_price": float(pos.current_price),
+            "unrealized_pl": float(pos.unrealized_pl),
+            "unrealized_plpc": float(pos.unrealized_plpc),
+        }
+        for pos in positions
+    ]
+
+@retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
+def get_alpaca_account_info():
+    """Fetch account information from Alpaca"""
+    api = get_alpaca_api()
+    account = api.get_account()
+    return {
+        "account_number": account.account_number,
+        "buying_power": float(account.buying_power),
+        "cash": float(account.cash),
+        "portfolio_value": float(account.portfolio_value),
+        "equity": float(account.equity),
+        "multiplier": float(account.multiplier),
+        "pattern_day_trader": account.pattern_day_trader,
+        "trading_blocked": account.trading_blocked,
+        "account_blocked": account.account_blocked,
+    }
+
+def place_alpaca_order(symbol: str, qty: int, side: str, order_type: str = "market"):
+    """Place an order on Alpaca"""
+    api = get_alpaca_api()
+    try:
+        order = api.submit_order(
+            symbol=symbol,
+            qty=qty,
+            side=side,
+            type=order_type,
+            time_in_force="day"
+        )
+        logger.info(f"Order placed: {order.symbol} {qty} {side}")
+        return {
+            "order_id": order.id,
+            "symbol": order.symbol,
+            "qty": float(order.qty),
+            "side": order.side,
+            "status": order.status,
+            "filled_qty": float(order.filled_qty),
+            "filled_avg_price": float(order.filled_avg_price) if order.filled_avg_price else None
+        }
+    except Exception as e:
+        logger.error(f"Failed to place order: {e}")
+        raise
+
+def get_alpaca_bars(symbol: str, timeframe: str = "1D", limit: int = 100):
+    """Get historical bars from Alpaca"""
+    api = get_alpaca_api()
+    bars = api.get_barset(symbol, timeframe, limit=limit, adjustment="all")
+    if symbol not in bars:
+        return []
+    
+    result = []
+    for bar in bars[symbol]:
+        result.append({
+            "timestamp": str(bar.t),
+            "open": float(bar.o),
+            "high": float(bar.h),
+            "low": float(bar.l),
+            "close": float(bar.c),
+            "volume": int(bar.v)
+        })
+    return result
+\end{lstlisting}
+
+\subsection{Binance API Integration (backend/binance_api.py)}
+\begin{lstlisting}[language=python]
+from binance.client import Client
+import os
+import threading
+import logging
+from tenacity import retry, stop_after_attempt, wait_fixed
+
+logger = logging.getLogger("binance_api")
+
+_binance_client = None
+_binance_lock = threading.Lock()
+
+def get_binance_client():
+    """Get or initialize Binance API client (singleton)"""
+    global _binance_client
+    if _binance_client is None:
+        with _binance_lock:
+            if _binance_client is None:
+                _binance_client = Client(
+                    api_key=os.getenv("BINANCE_API_KEY"),
+                    api_secret=os.getenv("BINANCE_API_SECRET"),
+                    requests_params={"timeout": 30}
+                )
+    return _binance_client
+
+@retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
+def get_binance_account_info():
+    """Fetch account information from Binance"""
+    client = get_binance_client()
+    account = client.get_account()
+    return {
+        "maker_commission": account.get("makerCommission"),
+        "taker_commission": account.get("takerCommission"),
+        "buyer_commission": account.get("buyerCommission"),
+        "seller_commission": account.get("sellerCommission"),
+        "can_trade": account.get("canTrade"),
+        "can_withdraw": account.get("canWithdraw"),
+        "can_deposit": account.get("canDeposit"),
+        "balances": [
+            {
+                "asset": b.get("asset"),
+                "free": float(b.get("free")),
+                "locked": float(b.get("locked")),
+                "total": float(b.get("free")) + float(b.get("locked"))
+            }
+            for b in account.get("balances", [])
+            if float(b.get("free")) + float(b.get("locked")) > 0
+        ]
+    }
+
+@retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
+def get_binance_positions():
+    """Fetch open positions (spot holdings) from Binance"""
+    account = get_binance_account_info()
+    positions = []
+    
+    for balance in account.get("balances", []):
+        if float(balance.get("total", 0)) > 0 and balance["asset"] != "USDT":
+            # Get current price
+            symbol = balance["asset"] + "USDT"
+            try:
+                ticker = get_binance_client().get_symbol_info(symbol)
+                current_price = float(get_binance_client().get_symbol_ticker(symbol=symbol)["price"])
+                
+                positions.append({
+                    "symbol": balance["asset"],
+                    "qty": float(balance["free"]),
+                    "cost_basis": 0,  # Not directly available in spot trading
+                    "current_price": current_price,
+                    "value": float(balance["free"]) * current_price
+                })
+            except Exception as e:
+                logger.error(f"Error getting price for {symbol}: {e}")
+    
+    return positions
+
+def place_binance_order(symbol: str, qty: float, side: str, order_type: str = "MARKET"):
+    """Place an order on Binance"""
+    client = get_binance_client()
+    try:
+        if order_type == "MARKET":
+            order = client.order_market(
+                symbol=symbol,
+                side=side.upper(),
+                quantity=qty
+            )
+        else:
+            # Limit order would require price parameter
+            order = client.order_limit(
+                symbol=symbol,
+                side=side.upper(),
+                quantity=qty,
+                price=client.get_symbol_ticker(symbol=symbol)["price"]
+            )
+        
+        logger.info(f"Binance order placed: {symbol} {qty} {side}")
+        return {
+            "order_id": order.get("orderId"),
+            "symbol": order.get("symbol"),
+            "qty": float(order.get("origQty")),
+            "side": order.get("side"),
+            "status": order.get("status"),
+            "filled_qty": float(order.get("executedQty")),
+            "timestamp": order.get("transactTime")
+        }
+    except Exception as e:
+        logger.error(f"Failed to place Binance order: {e}")
+        raise
+
+def get_binance_bars(symbol: str, interval: str = "1d", limit: int = 100):
+    """Get historical bars from Binance"""
+    client = get_binance_client()
+    klines = client.get_klines(symbol=symbol, interval=interval, limit=limit)
+    
+    result = []
+    for kline in klines:
+        result.append({
+            "timestamp": kline[0],
+            "open": float(kline[1]),
+            "high": float(kline[2]),
+            "low": float(kline[3]),
+            "close": float(kline[4]),
+            "volume": float(kline[7])
+        })
+    return result
+\end{lstlisting}
+
+\subsection{Interactive Brokers (IBKR) Integration (backend/ib_api.py)}
+\begin{lstlisting}[language=python]
+from ib_insync import IB, Stock, MarketOrder, BracketOrder
+import os
+import threading
+import logging
+from tenacity import retry, stop_after_attempt, wait_fixed
+
+logger = logging.getLogger("ib_api")
+
+_ib = None
+_ib_lock = threading.Lock()
+
+def get_ib_client():
+    """Get or initialize Interactive Brokers client (singleton)"""
+    global _ib
+    if _ib is None:
+        with _ib_lock:
+            if _ib is None:
+                _ib = IB()
+                _ib.connect(
+                    host=os.getenv("IB_HOST", "127.0.0.1"),
+                    port=int(os.getenv("IB_PORT", 7497)),
+                    clientId=int(os.getenv("IB_CLIENT_ID", 1)),
+                    readonly=False
+                )
+    return _ib
+
+@retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
+def get_ib_account_info():
+    """Fetch account information from Interactive Brokers"""
+    ib = get_ib_client()
+    account_summary = ib.accountSummary()
+    
+    result = {}
+    for item in account_summary:
+        if item.tag in ["NetLiquidation", "TotalCashValue", "BuyingPower"]:
+            result[item.tag] = float(item.value)
+    
+    return result
+
+@retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
+def get_ib_positions():
+    """Fetch open positions from Interactive Brokers"""
+    ib = get_ib_client()
+    positions = ib.positions()
+    
+    result = []
+    for position in positions:
+        result.append({
+            "symbol": position.contract.symbol,
+            "qty": position.size,
+            "avg_cost": position.avgCost,
+            "value": position.size * position.avgCost
+        })
+    
+    return result
+
+def place_ib_order(symbol: str, qty: int, side: str, order_type: str = "MKT"):
+    """Place an order on Interactive Brokers"""
+    ib = get_ib_client()
+    
+    try:
+        contract = Stock(symbol, "SMART", "USD")
+        order = MarketOrder(side.upper(), qty)
+        
+        trade = ib.placeOrder(contract, order)
+        ib.sleep(1)  # Wait for order to be acknowledged
+        
+        logger.info(f"IBKR order placed: {symbol} {qty} {side}")
+        return {
+            "order_id": trade.order.orderId,
+            "symbol": symbol,
+            "qty": qty,
+            "side": side,
+            "status": trade.orderStatus.status
+        }
+    except Exception as e:
+        logger.error(f"Failed to place IBKR order: {e}")
+        raise
+\end{lstlisting}
+
+\section{Database Layer}
+
+\subsection{PostgreSQL Connection Pool (backend/pg_db.py)}
+\begin{lstlisting}[language=python]
+import os
+import psycopg2
+from psycopg2.extras import RealDictCursor
+from psycopg2 import pool
+
+_pg_pool = None
+
+def _get_pg_pool():
+    """Initialize PostgreSQL connection pool (lazy)"""
+    global _pg_pool
+    if _pg_pool is None:
+        db_url = os.getenv("DATABASE_URL")
+        if not db_url:
+            raise RuntimeError("DATABASE_URL not set")
+        
+        _pg_pool = pool.SimpleConnectionPool(
+            1, 10, dsn=db_url, 
+            cursor_factory=RealDictCursor
+        )
+    return _pg_pool
+
+def get_pg_connection(user_id=None):
+    """Get a PostgreSQL connection with optional RLS"""
+    conn = _get_pg_pool().getconn()
+    with conn.cursor() as cur:
+        if user_id:
+            cur.execute("SELECT set_config('app.current_user', %s, false)", 
+                       (str(user_id),))
+        else:
+            cur.execute("SELECT set_config('app.current_user', '', false)")
+    conn.commit()
+    return conn
+
+def release_pg_connection(conn):
+    """Return connection to pool"""
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT set_config('app.current_user', '', false)")
+        conn.commit()
+    except Exception as e:
+        logger.error(f"Error clearing RLS: {e}")
+    finally:
+        _get_pg_pool().putconn(conn)
+
+def init_pg_db():
+    """Initialize PostgreSQL database with schema"""
+    conn = get_pg_connection()
+    try:
+        with conn.cursor() as cur:
+            # Enable Row Level Security
+            cur.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
+            
+            # Create users table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id SERIAL PRIMARY KEY,
+                    email VARCHAR(255) UNIQUE NOT NULL,
+                    password_hash VARCHAR(255) NOT NULL,
+                    role VARCHAR(50) DEFAULT 'user',
+                    is_active BOOLEAN DEFAULT TRUE,
+                    failed_attempts INT DEFAULT 0,
+                    locked_until TIMESTAMP NULL,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    last_login TIMESTAMP NULL
+                )
+            """)
+            
+            # Create trades table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS trades (
+                    id SERIAL PRIMARY KEY,
+                    user_id INT NOT NULL REFERENCES users(id),
+                    symbol VARCHAR(10) NOT NULL,
+                    side VARCHAR(10),
+                    qty DECIMAL(10, 2),
+                    price DECIMAL(12, 2),
+                    timestamp TIMESTAMP DEFAULT NOW(),
+                    broker VARCHAR(50),
+                    order_id VARCHAR(255),
+                    status VARCHAR(50)
+                )
+            """)
+            
+            # Create audit_logs table
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS audit_logs (
+                    id SERIAL PRIMARY KEY,
+                    timestamp TIMESTAMP DEFAULT NOW(),
+                    user_id INT REFERENCES users(id),
+                    action VARCHAR(255),
+                    details JSONB,
+                    ip_address VARCHAR(45)
+                )
+            """)
+            
+            # Enable RLS on tables
+            cur.execute("ALTER TABLE trades ENABLE ROW LEVEL SECURITY")
+            cur.execute("ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY")
+            
+            # Create RLS policies
+            cur.execute("""
+                CREATE POLICY trades_user_policy ON trades
+                USING (user_id = (SELECT COALESCE(
+                  NULLIF(current_setting('app.current_user'), ''), '0')::INTEGER))
+                WITH CHECK (user_id = (SELECT COALESCE(
+                  NULLIF(current_setting('app.current_user'), ''), '0')::INTEGER))
+            """)
+            
+            conn.commit()
+            logger.info("PostgreSQL database initialized")
+    finally:
+        release_pg_connection(conn)
+\end{lstlisting}
+
+\subsection{Database Schema}
+\begin{table}[h!]
+\caption{PostgreSQL Tables}
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{Table} & \textbf{Columns} & \textbf{Primary Key} & \textbf{Indexes} \\
+\hline
+users & id, email, password\_hash, role, is\_active & id & email (UNIQUE) \\
+\hline
+trades & id, user\_id, symbol, side, qty, price & id & (user\_id, timestamp) \\
+\hline
+audit\_logs & id, timestamp, user\_id, action, details & id & (user\_id, timestamp) \\
+\hline
+\end{tabular}
+\end{table}
+
+\chapter{Frontend Architecture and Components}
+
+\section{React Application Structure}
+
+\subsection{Component Hierarchy}
+\begin{lstlisting}[language=javascript]
+// Frontend App Structure
+App
+├── Login
+├── Dashboard
+│   ├── ApiKeyPopup
+│   ├── PortfolioOverview
+│   ├── RecentTrades
+│   ├── NewsSignals
+│   ├── Analytics
+│   │   ├── PnLChart
+│   │   ├── DrawdownChart
+│   │   ├── RiskRewardChart
+│   │   ├── VorabilityChart
+│   │   ├── CorrelationChart
+│   │   ├── HeatmapChart
+│   │   └── ...
+│   ├── RiskDashboard
+│   ├── Alerts
+│   ├── Settings
+│   ├── AccountDetails
+│   └── StockChart
+└── ErrorBoundary
+\end{lstlisting}
+
+\subsection{Login Component (frontend/src/components/Login.jsx)}
+\begin{lstlisting}[language=javascript]
+import React, { useState } from "react";
+
+const Login = ({ onLogin }) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        process.env.REACT_APP_API_URL || "http://localhost:8000/auth/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+          credentials: "include"
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.detail || "Login failed");
+      }
+
+      const { access_token, user_id, role } = await response.json();
+      localStorage.setItem("jwt_token", access_token);
+      localStorage.setItem("user_id", user_id);
+      localStorage.setItem("user_role", role);
+
+      onLogin(access_token, email);
+    } catch (err) {
+      setError(err.message);
+      console.error("Login error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: 400, margin: "100px auto", padding: 20 }}>
+      <h2>Login</h2>
+      {error && <div style={{ color: "red", marginBottom: 10 }}>{error}</div>}
+      <form onSubmit={handleLogin}>
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          style={{ width: "100%", marginBottom: 10, padding: 8 }}
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          style={{ width: "100%", marginBottom: 10, padding: 8 }}
+        />
+        <button 
+          type="submit" 
+          disabled={loading}
+          style={{ width: "100%", padding: 10, cursor: loading ? "not-allowed" : "pointer" }}
+        >
+          {loading ? "Loading..." : "Login"}
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export default Login;
+\end{lstlisting}
+
+\subsection{API Key Popup Component (frontend/src/components/ApiKeyPopup.jsx)}
+\begin{lstlisting}[language=javascript]
+import React, { useState, useEffect } from "react";
+
+const ApiKeyPopup = ({ onApiKeySet }) => {
+  const [apiKey, setApiKey] = useState("");
+  const [dontShow, setDontShow] = useState(false);
+
+  useEffect(() => {
+    const savedKey = localStorage.getItem("userApiKey");
+    const hidePopup = localStorage.getItem("hideApiKeyPopup");
+    if (savedKey && hidePopup === "true") {
+      onApiKeySet(savedKey);
+    }
+  }, [onApiKeySet]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (apiKey) {
+      localStorage.setItem("userApiKey", apiKey);
+      if (dontShow) {
+        localStorage.setItem("hideApiKeyPopup", "true");
+      }
+      onApiKeySet(apiKey);
+    }
+  };
+
+  return (
+    <div style={{
+      position: "fixed", 
+      top: 0, 
+      left: 0, 
+      width: "100%", 
+      height: "100%", 
+      background: "rgba(0,0,0,0.7)", 
+      zIndex: 9999,
+      display: "flex", 
+      alignItems: "center", 
+      justifyContent: "center"
+    }}>
+      <form onSubmit={handleSubmit} style={{
+        background: "#fff",
+        padding: 32,
+        borderRadius: 8,
+        minWidth: 350,
+        boxShadow: "0 4px 6px rgba(0,0,0,0.1)"
+      }}>
+        <h2>Enter Your API Key</h2>
+        <p style={{ color: "#666", fontSize: 14 }}>
+          Your API key will be stored locally in your browser only.
+        </p>
+        <input
+          type="password"
+          placeholder="Your API Key"
+          value={apiKey}
+          onChange={(e) => setApiKey(e.target.value)}
+          required
+          style={{
+            width: "100%",
+            marginBottom: 12,
+            padding: 10,
+            border: "1px solid #ddd",
+            borderRadius: 4
+          }}
+        />
+        <label style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
+          <input
+            type="checkbox"
+            checked={dontShow}
+            onChange={(e) => setDontShow(e.target.checked)}
+            style={{ marginRight: 8 }}
+          />
+          <span>Don't show again</span>
+        </label>
+        <button
+          type="submit"
+          style={{
+            width: "100%",
+            padding: 10,
+            background: "#007bff",
+            color: "#fff",
+            border: "none",
+            borderRadius: 4,
+            cursor: "pointer",
+            fontSize: 16
+          }}
+        >
+          Submit
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export default ApiKeyPopup;
+\end{lstlisting}
+
+\subsection{Dashboard Component (frontend/src/components/Dashboard.jsx)}
+\begin{lstlisting}[language=javascript]
+import React, { useState, useEffect, useMemo } from "react";
+import ApiKeyPopup from "./ApiKeyPopup";
+import ErrorBoundary from "./ErrorBoundary";
+import PortfolioOverview from "./PortfolioOverview";
+import RecentTrades from "./RecentTrades";
+import NewsSignals from "./NewsSignals";
+import Analytics from "./Analytics";
+import PnLChart from "./PnLChart";
+import DrawdownChart from "./DrawdownChart";
+import RiskDashboard from "./RiskDashboard";
+import Alerts from "./Alerts";
+import Settings from "./Settings";
+import AccountDetails from "./AccountDetails";
+
+const Dashboard = React.memo(() => {
+  const [token, setToken] = useState(null);
+  const [userEmail, setUserEmail] = useState(null);
+  const [apiKey, setApiKey] = useState(localStorage.getItem("userApiKey") || "");
+  const [showApiKeyPopup, setShowApiKeyPopup] = useState(
+    !apiKey && localStorage.getItem("hideApiKeyPopup") !== "true"
+  );
+  const [data, setData] = useState({
+    portfolio: null,
+    trades: [],
+    news: [],
+    account: null
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const handleLogin = (jwt, email) => {
+    setToken(jwt);
+    setUserEmail(email);
+  };
+
+  const handleLogout = () => {
+    setToken(null);
+    setUserEmail(null);
+    localStorage.removeItem("jwt_token");
+  };
+
+  const handleApiKeySet = (key) => {
+    setApiKey(key);
+    setShowApiKeyPopup(false);
+  };
+
+  // Fetch dashboard data
+  useEffect(() => {
+    if (!token) return;
+
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [portfolio, trades, account] = await Promise.all([
+          fetch("http://localhost:8000/trading/portfolio", {
+            headers: { "Authorization": `Bearer ${token}` }
+          }).then(r => r.json()),
+          fetch("http://localhost:8000/trading/trades", {
+            headers: { "Authorization": `Bearer ${token}` }
+          }).then(r => r.json()),
+          fetch("http://localhost:8000/trading/account", {
+            headers: { "Authorization": `Bearer ${token}` }
+          }).then(r => r.json())
+        ]);
+
+        setData({ portfolio, trades, account });
+        setError(null);
+      } catch (err) {
+        setError(err.message);
+        console.error("Error fetching data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+    const interval = setInterval(fetchData, 5000); // Refresh every 5 seconds
+    return () => clearInterval(interval);
+  }, [token]);
+
+  if (!token) {
+    return <Login onLogin={handleLogin} />;
+  }
+
+  return (
+    <ErrorBoundary>
+      {showApiKeyPopup && <ApiKeyPopup onApiKeySet={handleApiKeySet} />}
+      
+      <div style={{ padding: 20, maxWidth: "1400px", margin: "0 auto" }}>
+        <header style={{ 
+          display: "flex", 
+          justifyContent: "space-between", 
+          alignItems: "center",
+          marginBottom: 30,
+          paddingBottom: 20,
+          borderBottom: "1px solid #eee"
+        }}>
+          <h1>Trading Dashboard</h1>
+          <div>
+            <span>{userEmail}</span>
+            <button onClick={handleLogout} style={{ marginLeft: 20 }}>Logout</button>
+          </div>
+        </header>
+
+        {loading && <p>Loading...</p>}
+        {error && <p style={{ color: "red" }}>Error: {error}</p>}
+
+        {!loading && !error && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            <ErrorBoundary>
+              <PortfolioOverview data={data.portfolio} />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <AccountDetails data={data.account} />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <RecentTrades trades={data.trades} />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <PnLChart />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <RiskDashboard />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <DrawdownChart />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <NewsSignals />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <Alerts />
+            </ErrorBoundary>
+            <ErrorBoundary>
+              <Settings />
+            </ErrorBoundary>
+          </div>
+        )}
+      </div>
+    </ErrorBoundary>
+  );
+});
+
+export default Dashboard;
+\end{lstlisting}
+
+\chapter{News Service Architecture}
+
+\section{News Collection and Processing}
+
+\subsection{Web Scraper (news_service/web_scraper.py)}
+\begin{lstlisting}[language=python]
+import requests
+from bs4 import BeautifulSoup
+from newspaper import Article
+import logging
+from datetime import datetime
+
+logger = logging.getLogger("web_scraper")
+
+def scrape_financial_websites():
+    """Scrape financial news from multiple sources"""
+    websites = [
+        "https://finance.yahoo.com",
+        "https://www.cnbc.com",
+        "https://www.bloomberg.com",
+        "https://www.marketwatch.com",
+        "https://seekingalpha.com"
+    ]
+    
+    articles = []
+    
+    for url in websites:
+        try:
+            response = requests.get(url, timeout=10)
+            soup = BeautifulSoup(response.content, "html.parser")
+            
+            # Find all article links
+            links = soup.find_all("a", href=True)
+            
+            for link in links:
+                article_url = link.get("href")
+                if not article_url:
+                    continue
+                
+                # Make absolute URL
+                if article_url.startswith("/"):
+                    article_url = url + article_url
+                elif not article_url.startswith("http"):
+                    continue
+                
+                try:
+                    article = Article(article_url)
+                    article.download()
+                    article.parse()
+                    
+                    if article.text and len(article.text) > 100:
+                        articles.append({
+                            "url": article_url,
+                            "title": article.title,
+                            "text": article.text,
+                            "publish_date": article.publish_date or datetime.now(),
+                            "source": url,
+                            "authors": article.authors
+                        })
+                except Exception as e:
+                    logger.error(f"Error parsing article {article_url}: {e}")
+                    continue
+        
+        except Exception as e:
+            logger.error(f"Error scraping {url}: {e}")
+            continue
+    
+    return articles
+
+def scrape_reddit_finance():
+    """Scrape trending finance discussions from Reddit"""
+    import praw
+    
+    reddit = praw.Reddit(
+        client_id=os.getenv("REDDIT_CLIENT_ID"),
+        client_secret=os.getenv("REDDIT_CLIENT_SECRET"),
+        user_agent="TradingBot/1.0"
+    )
+    
+    subreddits = ["wallstreetbets", "stocks", "investing", "algotrading", "cryptocurrency"]
+    posts = []
+    
+    for subreddit_name in subreddits:
+        try:
+            subreddit = reddit.subreddit(subreddit_name)
+            
+            for post in subreddit.hot(limit=50):
+                if post.score > 100:  # Only hot posts
+                    posts.append({
+                        "title": post.title,
+                        "text": post.selftext,
+                        "author": post.author.name if post.author else "Unknown",
+                        "score": post.score,
+                        "time": datetime.fromtimestamp(post.created_utc),
+                        "url": f"https://reddit.com{post.permalink}",
+                        "subreddit": subreddit_name
+                    })
+        except Exception as e:
+            logger.error(f"Error scraping subreddit {subreddit_name}: {e}")
+    
+    return posts
+\end{lstlisting}
+
+\subsection{Sentiment Analysis (news_service/sentiment.py)}
+\begin{lstlisting}[language=python]
+from transformers import pipeline
+import numpy as np
+import logging
+
+logger = logging.getLogger("sentiment")
+
+# Initialize sentiment analysis model
+sentiment_analyzer = pipeline("sentiment-analysis", 
+                             model="distilbert-base-uncased-finetuned-sst-2-english")
+
+def analyze_sentiment(text: str) -> dict:
+    """Analyze sentiment of text"""
+    try:
+        # Truncate to 512 tokens (model limit)
+        tokens = text.split()
+        if len(tokens) > 512:
+            text = " ".join(tokens[:512])
+        
+        result = sentiment_analyzer(text)[0]
+        
+        return {
+            "label": result["label"],  # POSITIVE or NEGATIVE
+            "score": float(result["score"]),
+            "sentiment": "bullish" if result["label"] == "POSITIVE" else "bearish"
+        }
+    except Exception as e:
+        logger.error(f"Sentiment analysis error: {e}")
+        return {"label": "NEUTRAL", "score": 0.5, "sentiment": "neutral"}
+
+def analyze_batch_sentiment(texts: list) -> list:
+    """Analyze sentiment for multiple texts"""
+    results = []
+    for text in texts:
+        results.append(analyze_sentiment(text))
+    return results
+
+def calculate_sentiment_score(articles: list) -> float:
+    """Calculate aggregate sentiment score (0-100, 50=neutral)"""
+    if not articles:
+        return 50.0
+    
+    sentiments = []
+    for article in articles:
+        sentiment = analyze_sentiment(article.get("text", ""))
+        # Convert to 0-100 scale
+        score = sentiment["score"] * 100 if sentiment["label"] == "POSITIVE" else (100 - sentiment["score"] * 100)
+        sentiments.append(score)
+    
+    return float(np.mean(sentiments))
+\end{lstlisting}
+
+\subsection{LLM-Based News Filtering (news_service/llm_filter.py)}
+\begin{lstlisting}[language=python]
+import requests
+import json
+import logging
+import os
+
+logger = logging.getLogger("llm_filter")
+
+OLLAMA_API_URL = os.getenv("OLLAMA_API_URL", "http://ollama:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama2")
+
+def filter_news_with_llm(articles: list, query: str = "stock market") -> list:
+    """Filter news articles using LLM relevance scoring"""
+    filtered_articles = []
+    
+    for article in articles:
+        try:
+            # Create LLM prompt
+            prompt = f"""
+            Given this news article:
+            Title: {article.get('title', '')}
+            Content: {article.get('text', '')[:500]}
+            
+            Is this article highly relevant to '{query}'?
+            Score from 0-10 where 10 is extremely relevant.
+            Respond with only a single number.
+            """
+            
+            # Call Ollama API
+            response = requests.post(
+                f"{OLLAMA_API_URL}/api/generate",
+                json={
+                    "model": OLLAMA_MODEL,
+                    "prompt": prompt,
+                    "stream": False,
+                    "temperature": 0.3
+                },
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                result = response.json()
+                response_text = result.get("response", "0").strip()
+                
+                # Extract score
+                try:
+                    score = float(''.join(c for c in response_text if c.isdigit() or c == '.'))
+                except:
+                    score = 0
+                
+                if score >= 6:  # Keep articles with score >= 6/10
+                    article["llm_relevance_score"] = score
+                    filtered_articles.append(article)
+            else:
+                logger.error(f"Ollama API error: {response.status_code}")
+        
+        except Exception as e:
+            logger.error(f"Error filtering article: {e}")
+    
+    # Sort by relevance score
+    filtered_articles.sort(key=lambda x: x.get("llm_relevance_score", 0), reverse=True)
+    
+    return filtered_articles
+
+def summarize_article_with_llm(article_text: str) -> str:
+    """Summarize article using LLM"""
+    try:
+        prompt = f"""
+        Summarize this article in 2-3 sentences:
+        
+        {article_text[:1000]}
+        """
+        
+        response = requests.post(
+            f"{OLLAMA_API_URL}/api/generate",
+            json={
+                "model": OLLAMA_MODEL,
+                "prompt": prompt,
+                "stream": False,
+                "temperature": 0.5
+            },
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            result = response.json()
+            return result.get("response", "").strip()
+        else:
+            return "Unable to summarize"
+    
+    except Exception as e:
+        logger.error(f"Error summarizing: {e}")
+        return "Unable to summarize"
+\end{lstlisting}
+
+\chapter{Features and Advanced Trading Logic}
+
+\section{Automated Trading (features/auto_trading.py)}
+
+\begin{lstlisting}[language=python]
+import logging
+from backend.broker_api import place_alpaca_order, get_alpaca_positions
+from backend.algorithms import execute_consensus_trading
+import asyncio
+
+logger = logging.getLogger("auto_trading")
+
+class AutoTradingEngine:
+    def __init__(self, user_id: int, broker: str = "alpaca"):
+        self.user_id = user_id
+        self.broker = broker
+        self.is_running = False
+        self.traded_symbols = set()
+    
+    def start(self):
+        """Start automated trading"""
+        self.is_running = True
+        logger.info(f"Auto-trading started for user {self.user_id}")
+    
+    def stop(self):
+        """Stop automated trading"""
+        self.is_running = False
+        logger.info(f"Auto-trading stopped for user {self.user_id}")
+    
+    def get_market_data(self, symbol: str) -> dict:
+        """Fetch market data for symbol"""
+        # Implement data fetching from broker
+        pass
+    
+    def execute_trade(self, symbol: str, signal: str, quantity: int):
+        """Execute trade based on signal"""
+        if not self.is_running:
+            logger.warning("Auto-trading is not running")
+            return
+        
+        if signal == "buy":
+            logger.info(f"Executing BUY order: {symbol} x {quantity}")
+            order = place_alpaca_order(symbol, quantity, "buy")
+            self.log_trade(symbol, "buy", quantity, order)
+        
+        elif signal == "sell":
+            logger.info(f"Executing SELL order: {symbol} x {quantity}")
+            order = place_alpaca_order(symbol, quantity, "sell")
+            self.log_trade(symbol, "sell", quantity, order)
+    
+    def log_trade(self, symbol: str, side: str, qty: int, order: dict):
+        """Log trade to database"""
+        # Implementation
+        pass
+    
+    async def run_continuous_monitoring(self, watchlist: list):
+        """Continuously monitor watchlist and execute trades"""
+        while self.is_running:
+            for symbol in watchlist:
+                try:
+                    market_data = self.get_market_data(symbol)
+                    signal = execute_consensus_trading(market_data)
+                    
+                    if signal in ["buy", "sell"]:
+                        self.execute_trade(symbol, signal, quantity=100)
+                
+                except Exception as e:
+                    logger.error(f"Error processing {symbol}: {e}")
+            
+            # Wait before next iteration (don't spam)
+            await asyncio.sleep(60)
+\end{lstlisting}
+
+\section{Portfolio Rebalancing (features/scheduled_rebalancing.py)}
+
+\begin{lstlisting}[language=python]
+import logging
+from datetime import datetime, timedelta
+from backend.broker_api import get_alpaca_positions, place_alpaca_order
+
+logger = logging.getLogger("scheduled_rebalancing")
+
+class PortfolioRebalancer:
+    def __init__(self, user_id: int, target_allocations: dict):
+        """
+        Initialize rebalancer
+        target_allocations: {"AAPL": 0.3, "GOOGL": 0.3, "MSFT": 0.2, "CASH": 0.2}
+        """
+        self.user_id = user_id
+        self.target_allocations = target_allocations
+        self.last_rebalance = None
+    
+    def calculate_current_allocation(self, positions: list) -> dict:
+        """Calculate current portfolio allocation"""
+        total_value = sum(p.get("value", 0) for p in positions)
+        allocation = {}
+        
+        for position in positions:
+            symbol = position.get("symbol", "")
+            value = position.get("value", 0)
+            allocation[symbol] = value / total_value if total_value > 0 else 0
+        
+        return allocation
+    
+    def rebalance(self) -> dict:
+        """Execute portfolio rebalancing"""
+        try:
+            # Get current positions
+            positions = get_alpaca_positions()
+            current_allocation = self.calculate_current_allocation(positions)
+            
+            # Calculate required trades
+            trades_needed = {}
+            for symbol, target_pct in self.target_allocations.items():
+                current_pct = current_allocation.get(symbol, 0)
+                difference = target_pct - current_pct
+                
+                if abs(difference) > 0.05:  # Only rebalance if >5% drift
+                    trades_needed[symbol] = {
+                        "current": current_pct,
+                        "target": target_pct,
+                        "difference": difference
+                    }
+            
+            # Execute trades
+            for symbol, trade_info in trades_needed.items():
+                side = "buy" if trade_info["difference"] > 0 else "sell"
+                # Calculate quantity (simplified)
+                qty = abs(int(trade_info["difference"] * 100))
+                
+                if qty > 0:
+                    logger.info(f"Rebalancing {symbol}: {side} {qty} shares")
+                    place_alpaca_order(symbol, qty, side)
+            
+            self.last_rebalance = datetime.now()
+            
+            return {
+                "status": "success",
+                "trades_executed": len(trades_needed),
+                "timestamp": self.last_rebalance
+            }
+        
+        except Exception as e:
+            logger.error(f"Rebalancing error: {e}")
+            return {"status": "error", "message": str(e)}
+\end{lstlisting}
+
+\chapter{Celery Task Queue and Scheduling}
+
+\section{Celery Configuration}
+
+\subsection{backend/celery_app.py}
+\begin{lstlisting}[language=python]
+from celery import Celery
+from celery.schedules import schedule
+import os
+
+celery_app = Celery("trading_system")
+
+# Configure Celery
+celery_app.conf.update(
+    broker_url=os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0"),
+    result_backend=os.getenv("CELERY_RESULT_BACKEND", "redis://localhost:6379/0"),
+    accept_content=["json"],
+    task_serializer="json",
+    result_serializer="json",
+    timezone="UTC",
+    enable_utc=True,
+    task_track_started=True,
+    task_time_limit=30 * 60,  # 30 minutes
+)
+
+# Define periodic tasks
+from celery.schedules import crontab
+
+celery_app.conf.beat_schedule = {
+    "collect-news-every-hour": {
+        "task": "news_service.tasks.collect_news",
+        "schedule": crontab(minute=0),  # Every hour
+    },
+    "rebalance-portfolio-weekly": {
+        "task": "features.tasks.rebalance_portfolio",
+        "schedule": crontab(day_of_week=1, hour=9, minute=0),  # Monday 9 AM
+    },
+    "generate-report-daily": {
+        "task": "features.tasks.generate_daily_report",
+        "schedule": crontab(hour=17, minute=0),  # 5 PM daily
+    },
+    "cleanup-old-trades-monthly": {
+        "task": "features.tasks.cleanup_old_trades",
+        "schedule": crontab(day_of_month=1, hour=0, minute=0),  # 1st of month
+    }
+}
+
+@celery_app.task(bind=True)
+def debug_task(self):
+    print(f"Request: {self.request!r}")
+\end{lstlisting}
+
+\section{Task Definitions}
+
+\begin{lstlisting}[language=python]
+from backend.celery_app import celery_app
+% from news_service.web_scraper import scrape_financial_websites
+% from news_service.sentiment import analyze_sentiment
+from features.portfolio_rebalancing import PortfolioRebalancer
+import logging
+
+logger = logging.getLogger("tasks")
+
+@celery_app.task(bind=True, max_retries=3)
+def collect_news(self):
+    """Collect and process news articles"""
+    try:
+        articles = scrape_financial_websites()
+        
+        for article in articles:
+            # Analyze sentiment
+            sentiment = analyze_sentiment(article.get("text", ""))
+            article["sentiment"] = sentiment
+            
+            # Save to database
+            # ... implementation ...
+        
+        logger.info(f"Collected and processed {len(articles)} articles")
+        return {"status": "success", "articles_processed": len(articles)}
+    
+    except Exception as e:
+        logger.error(f"News collection error: {e}")
+        # Retry in 60 seconds
+        raise self.retry(exc=e, countdown=60)
+
+@celery_app.task(bind=True)
+def rebalance_portfolio(self, user_id: int):
+    """Rebalance user portfolio"""
+    try:
+        target_allocations = {
+            "AAPL": 0.3,
+            "GOOGL": 0.3,
+            "MSFT": 0.2,
+            "CASH": 0.2
+        }
+        
+        rebalancer = PortfolioRebalancer(user_id, target_allocations)
+        result = rebalancer.rebalance()
+        
+        logger.info(f"Portfolio rebalanced for user {user_id}")
+        return result
+    
+    except Exception as e:
+        logger.error(f"Rebalancing error: {e}")
+        return {"status": "error", "message": str(e)}
+
+@celery_app.task
+def generate_daily_report(user_id: int = None):
+    """Generate daily trading report"""
+    try:
+        # Gather data
+        # Generate report
+        # Send email
+        logger.info("Daily report generated")
+        return {"status": "success"}
+    except Exception as e:
+        logger.error(f"Report generation error: {e}")
+        return {"status": "error", "message": str(e)}
+\end{lstlisting}
+
+\chapter{Ollama LLM Integration}
+
+\section{Installing and Running Ollama}
+
+\subsection{Installation Guide}
+\begin{enumerate}[noitemsep]
+  \item Visit \url{https://ollama.ai/download}
+  \item Download the appropriate version for your OS (Windows, macOS, Linux)
+  \item Install following the on-screen instructions
+  \item Verify installation: \texttt{ollama --version}
+\end{enumerate}
+
+\subsection{Running Ollama}
+\begin{lstlisting}[language=bash]
+# Start Ollama service
+ollama serve
+
+# In a new terminal, pull a model
+ollama pull llama2
+ollama pull neural-chat
+ollama pull mistral
+
+# Run a model interactively
+ollama run llama2
+
+# Use as API (default port 11434)
+curl http://localhost:11434/api/generate -d '{
+  "model": "llama2",
+  "prompt": "What is machine learning?",
+  "stream": false
+}'
+\end{lstlisting}
+
+\section{Training Custom Models}
+
+\begin{lstlisting}[language=bash]
+# Create a Modelfile for custom training
+cat > Modelfile << 'EOF'
+FROM llama2
+PARAMETER temperature 0.3
+PARAMETER top_k 40
+PARAMETER top_p 0.9
+SYSTEM You are a financial expert AI assistant specializing in trading and investing.
+EOF
+
+# Build custom model
+ollama create trading-expert -f Modelfile
+
+# Use the custom model
+ollama run trading-expert
+
+# Save as Docker image (optional)
+ollama export trading-expert trading-expert.gguf
+\end{lstlisting}
+
+\section{Integration with Trading System}
+
+\begin{lstlisting}[language=python]
+import requests
+import json
+import os
+
+class OllamaIntegration:
+    def __init__(self):
+        self.api_url = os.getenv("OLLAMA_API_URL", "http://localhost:11434")
+        self.model = os.getenv("OLLAMA_MODEL", "llama2")
+    
+    def generate_trading_recommendation(self, market_data: dict) -> str:
+        """Generate trading recommendation using LLM"""
+        prompt = f"""
+        Based on the following market data, provide a brief trading recommendation:
+        
+        Stock: {market_data.get('symbol')}
+        Current Price: ${market_data.get('price')}
+        Change: {market_data.get('change')}%
+        Volume: {market_data.get('volume')}
+        
+        Recommendation (BUY/SELL/HOLD):
+        """
+        
+        response = requests.post(
+            f"{self.api_url}/api/generate",
+            json={
+                "model": self.model,
+                "prompt": prompt,
+                "stream": False,
+                "temperature": 0.3
+            }
+        )
+        
+        return response.json().get("response", "")
+    
+    def analyze_sentiment_context(self, news_text: str) -> dict:
+        """Analyze news with context using LLM"""
+        prompt = f"""
+        Analyze the sentiment and trading implications of this news:
+        
+        {news_text}
+        
+        Provide:
+        1. Overall sentiment (Bullish/Bearish/Neutral)
+        2. Urgency (High/Medium/Low)
+        3. Affected sectors
+        4. Trading action recommendation
+        """
+        
+        response = requests.post(
+            f"{self.api_url}/api/generate",
+            json={
+                "model": self.model,
+                "prompt": prompt,
+                "stream": False,
+                "temperature": 0.5
+            }
+        )
+        
+        return {"analysis": response.json().get("response", "")}
+\end{lstlisting}
+
+\chapter{Security and Authentication}
+
+\section{Password Hashing and Verification}
+
+\begin{lstlisting}[language=python]
+import bcrypt
+from passlib.context import CryptContext
+import os
+
+# Initialize password context
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def hash_password(password: str) -> str:
+    """Hash password using bcrypt"""
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+def verify_password(password: str, hash: str) -> bool:
+    """Verify password against hash"""
+    return bcrypt.checkpw(password.encode(), hash.encode())
+
+def check_password_strength(password: str) -> tuple:
+    """Check password strength"""
+    if len(password) < 8:
+        return False, "Password must be at least 8 characters"
+    
+    has_upper = any(c.isupper() for c in password)
+    has_lower = any(c.islower() for c in password)
+    has_digit = any(c.isdigit() for c in password)
+    has_special = any(c in "!@#$%^&*()_-+=[]{}|;:,.<>?" for c in password)
+    
+    if not (has_upper and has_lower and has_digit and has_special):
+        return False, "Password must contain uppercase, lowercase, digit, and special character"
+    
+    return True, "Password is strong"
+\end{lstlisting}
+
+\section{JWT Token Management}
+
+\begin{lstlisting}[language=python]
+import jwt
+import os
+from datetime import datetime, timedelta
+from typing import Optional
+
+def create_access_token(user_id: int, email: str, role: str, expires_delta: Optional[timedelta] = None) -> str:
+    """Create JWT access token"""
+    if expires_delta is None:
+        expires_delta = timedelta(hours=int(os.getenv("JWT_EXPIRATION_HOURS", 24)))
+    
+    expire = datetime.utcnow() + expires_delta
+    to_encode = {
+        "user_id": user_id,
+        "email": email,
+        "role": role,
+        "exp": expire,
+        "iat": datetime.utcnow()
+    }
+    
+    encoded_jwt = jwt.encode(
+        to_encode,
+        os.getenv("JWT_SECRET"),
+        algorithm=os.getenv("JWT_ALGORITHM", "HS256")
+    )
+    return encoded_jwt
+
+def verify_token(token: str) -> dict:
+    """Verify and decode JWT token"""
+    try:
+        payload = jwt.decode(
+            token,
+            os.getenv("JWT_SECRET"),
+            algorithms=[os.getenv("JWT_ALGORITHM", "HS256")]
+        )
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise ValueError("Token has expired")
+    except jwt.InvalidTokenError:
+        raise ValueError("Invalid token")
+
+def refresh_token(token: str) -> str:
+    """Refresh expired token"""
+    payload = verify_token(token)
+    return create_access_token(
+        payload["user_id"],
+        payload["email"],
+        payload["role"]
+    )
+\end{lstlisting}
+
+\section{Audit Logging}
+
+\begin{lstlisting}[language=python]
+import json
+import logging
+from datetime import datetime
+from backend.pg_db import get_pg_connection, release_pg_connection
+
+logger = logging.getLogger("audit")
+
+class AuditLogger:
+    @staticmethod
+    def log(user_id: int, action: str, details: dict, ip_address: str = None):
+        """Log audit event"""
+        conn = get_pg_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO audit_logs 
+                    (timestamp, user_id, action, details, ip_address)
+                    VALUES (NOW(), %s, %s, %s, %s)
+                    """,
+                    (user_id, action, json.dumps(details), ip_address)
+                )
+                conn.commit()
+            logger.info(f"Audit: user={user_id}, action={action}")
+        except Exception as e:
+            logger.error(f"Audit log error: {e}")
+        finally:
+            release_pg_connection(conn)
+    
+    @staticmethod
+    def get_user_audit_log(user_id: int, days: int = 30) -> list:
+        """Retrieve audit log for user"""
+        conn = get_pg_connection(user_id)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, timestamp, user_id, action, details, ip_address
+                    FROM audit_logs
+                    WHERE user_id = %s AND timestamp > NOW() - INTERVAL '%s days'
+                    ORDER BY timestamp DESC
+                    """,
+                    (user_id, days)
+                )
+                logs = cur.fetchall()
+            return [dict(log) for log in logs]
+        finally:
+            release_pg_connection(conn)
+\end{lstlisting}
+
+\chapter{Monitoring and Troubleshooting}
+
+\section{Docker Debugging}
+
+\begin{lstlisting}[language=bash]
+# View service logs
+docker-compose logs backend -f
+docker-compose logs frontend -f
+docker-compose logs postgres -f
+docker-compose logs redis -f
+
+# View all logs
+docker-compose logs -f --tail=100
+
+# Execute command in container
+docker-compose exec backend bash
+docker-compose exec backend python -c "import sys; print(sys.version)"
+
+# Check container status
+docker-compose ps
+
+# View resource usage
+docker stats
+
+# Inspect network
+docker network ls
+docker network inspect codefile_default
+\end{lstlisting}
+
+\section{Common Issues and Solutions}
+
+\subsection{Database Connection Errors}
+\begin{lstlisting}
+Error: "could not connect to server: Connection refused"
+
+Solution:
+1. Ensure Postgres container is running: docker-compose ps postgres
+2. Check DATABASE_URL in .env
+3. Verify container is healthy: docker-compose logs postgres
+4. Restart Postgres: docker-compose restart postgres
+\end{lstlisting}
+
+\subsection{API Key Validation}
+\begin{lstlisting}
+Error: "Invalid API key for Alpaca"
+
+Solution:
+1. Verify API key in .env or Vault
+2. Check key is for correct environment (paper vs. live)
+3. Ensure key hasn't been revoked in broker dashboard
+4. Test key independently: curl -H "APCA-API-KEY-ID: your-key"
+\end{lstlisting}
+
+\subsection{Celery Task Failures}
+\begin{lstlisting}
+Error: "Task failed with exception"
+
+Solution:
+1. Check Redis is running: redis-cli ping
+2. View task logs: docker-compose logs celery-worker
+3. Inspect task queue: celery -A backend.celery_app inspect active
+4. Clear failed tasks: celery -A backend.celery_app purge
+\end{lstlisting}
+
+\chapter{Performance Optimization}
+
+\section{Database Optimization}
+
+\subsection{Indexing Strategy}
+\begin{lstlisting}[language=sql]
+-- Add indexes for frequently queried columns
+CREATE INDEX idx_trades_user_timestamp ON trades(user_id, timestamp DESC);
+CREATE INDEX idx_trades_symbol ON trades(symbol);
+CREATE INDEX idx_audit_user_timestamp ON audit_logs(user_id, timestamp DESC);
+CREATE INDEX idx_users_email ON users(email);
+
+-- Monitor index usage
+SELECT schemaname, tablename, indexname
+FROM pg_indexes
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema');
+
+-- Analyze query performance
+EXPLAIN ANALYZE SELECT * FROM trades WHERE user_id = 1 ORDER BY timestamp DESC;
+\end{lstlisting}
+
+\subsection{Query Optimization}
+\begin{lstlisting}[language=python]
+# Use connection pooling
+from psycopg2 import pool
+
+db_pool = pool.SimpleConnectionPool(
+    1, 20,  # Min 1, max 20 connections
+    dsn=database_url
+)
+
+# Batch queries
+def get_multiple_trades(trade_ids: list):
+    """Fetch multiple trades in single query"""
+    conn = get_pg_connection()
+    try:
+        with conn.cursor() as cur:
+            # Use ANY operator for batch
+            cur.execute(
+                "SELECT * FROM trades WHERE id = ANY(%s)",
+                (trade_ids,)
+            )
+            return cur.fetchall()
+    finally:
+        release_pg_connection(conn)
+
+# Use prepared statements
+cursor.execute(
+    "SELECT * FROM users WHERE email = %s",
+    (email,)
+)
+\end{lstlisting}
+
+\section{Frontend Optimization}
+
+\begin{lstlisting}[language=javascript]
+// Use React.memo for components
+const PortfolioChart = React.memo(({ data }) => {
+    return <div>{/* chart code */}</div>;
+});
+
+// Implement virtualization for long lists
+import { FixedSizeList } from 'react-window';
+
+const TradesList = ({ trades }) => (
+    <FixedSizeList
+        height={600}
+        itemCount={trades.length}
+        itemSize={35}
+        width="100%"
+    >
+        {({ index, style }) => (
+            <div key={trades[index].id} style={style}>
+                {trades[index].symbol}
+            </div>
+        )}
+    </FixedSizeList>
+);
+
+// Debounce expensive operations
+import debounce from 'lodash/debounce';
+
+const handleSearch = debounce((query) => {
+    fetchSearchResults(query);
+}, 300);
+
+// Lazy load components
+const AdvancedAnalytics = React.lazy(() => 
+    import('./AdvancedAnalytics')
+);
+
+<Suspense fallback={<div>Loading...</div>}>
+    <AdvancedAnalytics />
+</Suspense>
+\end{lstlisting}
+
+\chapter{Deployment and Production}
+
+\section{Production Checklist}
+
+\begin{enumerate}[noitemsep]
+  \item Switch DEBUG=False in .env
+  \item Use HTTPS with valid SSL certificate
+  \item Set strong, random JWT_SECRET (min 32 chars)
+  \item Configure CORS_ORIGINS to whitelisted domains only
+  \item Enable database backups (daily minimum)
+  \item Configure Vault for secrets management
+  \item Set up monitoring and alerting
+  \item Implement rate limiting on all APIs
+  \item Enable CSRF protection on forms
+  \item Set up CDN for static assets
+  \item Configure firewall rules
+  \item Test disaster recovery procedures
+  \item Document runbooks for common failures
+  \item Implement log aggregation (ELK stack, Datadog, etc.)
+  \item Set up performance monitoring (APM)
+\end{enumerate}
+
+\section{Scaling Considerations}
+
+\subsection{Horizontal Scaling}
+\begin{itemize}[noitemsep]
+  \item Use load balancer (Nginx, HAProxy) in front of multiple backend instances
+  \item Scale frontend with CDN (CloudFlare, AWS CloudFront)
+  \item Use RDS or managed PostgreSQL for database
+  \item Use ElastiCache for Redis
+  \item Use managed Celery (AWS SQS, RabbitMQ)
+\end{itemize}
+
+\subsection{Vertical Scaling}
+\begin{itemize}[noitemsep]
+  \item Increase server CPU, memory, and storage
+  \item Upgrade database hardware
+  \item Increase connection pool sizes
+  \item Tune garbage collection and caching
+\end{itemize}
+
+\section{Backup and Disaster Recovery}
+
+\begin{lstlisting}[language=bash]
+# PostgreSQL backup
+pg_dump trading_db > backup_$(date +%Y%m%d_%H%M%S).sql
+
+# Automated daily backup
+docker-compose exec postgres pg_dump -U postgres trading_db | \
+  gzip > /backups/trading_db_$(date +\%Y\%m\%d).sql.gz
+
+# Restore from backup
+psql trading_db < backup_20260402_120000.sql
+
+# Backup volumes
+docker-compose stop
+docker run --rm -v codefile_postgres_data:/data \
+  -v /backups:/backup \
+  ubuntu tar czf /backup/postgres_data_backup.tar.gz -C /data .
+
+# Test recovery in staging environment
+# Delete and restore database to verify backup integrity
+\end{lstlisting}
+
+\appendix
+
+\chapter{Configuration Files}
+
+\section{Example .env File}
+\begin{lstlisting}
+# See environment configuration section
+\end{lstlisting}
+
+\section{Example docker-compose.yml}
+\begin{lstlisting}[language=yaml]
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:14
+    container_name: trading_postgres
+    environment:
+      POSTGRES_USER: trading_user
+      POSTGRES_PASSWORD: secure_password
+      POSTGRES_DB: trading_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trading_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: trading_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: trading_backend
+    environment:
+      DATABASE_URL: postgresql://trading_user:secure_password@postgres:5432/trading_db
+      JWT_SECRET: your-super-secret-key-min-32-chars
+      ALPACA_API_KEY: ${ALPACA_API_KEY}
+      ALPACA_API_SECRET: ${ALPACA_API_SECRET}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app/backend
+      - ./features:/app/features
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: trading_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:8000
+    volumes:
+      - ./frontend/src:/app/src
+    command: npm start
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.celery
+    container_name: trading_celery_worker
+    environment:
+      DATABASE_URL: postgresql://trading_user:secure_password@postgres:5432/trading_db
+      CELERY_BROKER_URL: redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./backend:/app/backend
+      - ./features:/app/features
+    command: celery -A backend.celery_app worker --loglevel=info
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile.celery
+    container_name: trading_celery_beat
+    environment:
+      DATABASE_URL: postgresql://trading_user:secure_password@postgres:5432/trading_db
+      CELERY_BROKER_URL: redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./backend:/app/backend
+      - ./features:/app/features
+    command: celery -A backend.celery_app beat --loglevel=info
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: trading_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    command: serve
+
+volumes:
+  postgres_data:
+  ollama_data:
+\end{lstlisting}
+
+\chapter{API Reference}
+
+\section{Authentication Endpoints}
+\subsection{POST /auth/register}
+Register new user.
+
+\noindent\textbf{Request:}
+\begin{verbatim}
+{
+  "email": "user@example.com",
+  "password": "SecurePass123!"
+}
+\end{verbatim}
+
+\noindent\textbf{Response (200):}
+\begin{verbatim}
+{
+  "user_id": 1,
+  "email": "user@example.com",
+  "role": "user",
+  "access_token": "eyJhbGciOiJIUzI1NiIs..."
+}
+\end{verbatim}
+
+\section{Trading Endpoints}
+\subsection{GET /trading/portfolio}
+Get portfolio overview.
+
+\noindent\textbf{Headers:}
+\begin{verbatim}
+Authorization: Bearer {access_token}
+\end{verbatim}
+
+\noindent\textbf{Response (200):}
+\begin{verbatim}
+{
+  "total_value": 150000,
+  "cash": 30000,
+  "invested": 120000,
+  "positions": [...]
+}
+\end{verbatim}
+
+\section{Admin Endpoints}
+\subsection{GET /admin/users}
+List all users (admin only).
+
+\noindent\textbf{Headers:}
+\begin{verbatim}
+Authorization: Bearer {admin_token}
+\end{verbatim}
+
+\noindent\textbf{Response (200):}
+\begin{verbatim}
+{
+  "users": [
+    {
+      "id": 1,
+      "email": "admin@example.com",
+      "role": "admin",
+      "is_active": true,
+      "created_at": "2024-01-15T10:30:00Z"
+    },
+    ...
+  ]
+}
+\end{verbatim}
+
+\chapter{Glossary and References}
+
+\section{Glossary}
+\begin{description}[noitemsep]
+  \item[API] Application Programming Interface
+  \item[JWT] JSON Web Token
+  \item[RLS] Row Level Security
+  \item[LLM] Large Language Model
+  \item[OHLCV] Open High Low Close Volume
+  \item[RSI] Relative Strength Index
+  \item[MACD] Moving Average Convergence Divergence
+  \item[Celery] Distributed task queue
+  \item[Redis] In-memory data store
+  \item[PostgreSQL] Relational database
+  \item[Alembic] Database migration tool
+  \item[FastAPI] Python web framework
+  \item[Ollama] Local LLM runtime
+\end{description}
+
+\section{References}
+
+\begin{itemize}[noitemsep]
+  \item FastAPI Documentation: \url{https://fastapi.tiangolo.com/}
+  \item PostgreSQL Documentation: \url{https://www.postgresql.org/docs/}
+  \item React Documentation: \url{https://react.dev/}
+  \item Docker Documentation: \url{https://docs.docker.com/}
+  \item Alpaca API: \url{https://alpaca.markets/docs/}
+  \item Binance API: \url{https://binance-docs.github.io/}
+  \item Interactive Brokers API: \url{https://interactivebrokers.github.io/}
+  \item Ollama: \url{https://ollama.ai/}
+  \item Celery Documentation: \url{https://docs.celeryproject.io/}
+  \item JWT.io: \url{https://jwt.io/}
+  \item OWASP Security: \url{https://owasp.org/}
+\end{itemize}
+
+\end{document}

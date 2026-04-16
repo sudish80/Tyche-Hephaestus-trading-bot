@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+celery
+redis
+pandas
+numpy
+ta-lib
+psycopg2-binary
+tenacity
+hvac
+python-jose[cryptography]
+requests
+schedule
+yfinance
+scikit-learn
